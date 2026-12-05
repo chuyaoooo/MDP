@@ -1,6 +1,8 @@
 package com.example.campuspass.ui.student.eventdetails
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +22,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.campuspass.data.repository.SampleData
 import com.example.campuspass.ui.components.CampusAppBar
@@ -42,6 +47,7 @@ import com.example.campuspass.ui.theme.White
 fun EventDetailsRoute(
     onBack: () -> Unit,
     onBooked: (reference: String) -> Unit,
+    onViewEvent: (eventId: String) -> Unit,
     viewModel: EventDetailsViewModel = viewModel(factory = EventDetailsViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -59,7 +65,13 @@ fun EventDetailsRoute(
         state = state,
         onBack = onBack,
         onBookClick = viewModel::onBookClick,
-        onCancelBooking = viewModel::onCancelBooking
+        onCancelBooking = viewModel::onCancelBooking,
+        onClashButtonClick = viewModel::onClashButtonClick,
+        onDismissClash = viewModel::onDismissClash,
+        onViewExistingBooking = { eventId ->
+            viewModel.onDismissClash()
+            onViewEvent(eventId)
+        }
     )
 }
 
@@ -69,8 +81,15 @@ fun EventDetailsScreen(
     state: EventDetailsUiState,
     onBack: () -> Unit,
     onBookClick: () -> Unit,
-    onCancelBooking: (String) -> Unit
+    onCancelBooking: (String) -> Unit,
+    onClashButtonClick: () -> Unit = {},
+    onDismissClash: () -> Unit = {},
+    onViewExistingBooking: (String) -> Unit = {}
 ) {
+    state.clashDialog?.let { dialog ->
+        ClashDialog(dialog = dialog, onViewExisting = { onViewExistingBooking(dialog.existingEventId) }, onDismiss = onDismissClash)
+    }
+
     Column(Modifier.fillMaxSize().background(White)) {
         CampusAppBar(title = "Event details", onBack = onBack)
 
@@ -126,7 +145,8 @@ fun EventDetailsScreen(
                 BookingAction(
                     button = state.button,
                     onBookClick = onBookClick,
-                    onCancelBooking = onCancelBooking
+                    onCancelBooking = onCancelBooking,
+                    onClashButtonClick = onClashButtonClick
                 )
             }
         }
@@ -175,7 +195,8 @@ private fun QualifyingCourses(courses: List<String>, selectedCourse: String?, po
 private fun BookingAction(
     button: BookingButtonState,
     onBookClick: () -> Unit,
-    onCancelBooking: (String) -> Unit
+    onCancelBooking: (String) -> Unit,
+    onClashButtonClick: () -> Unit
 ) {
     when (button) {
         BookingButtonState.Available -> PrimaryButton(text = "Book event", onClick = onBookClick)
@@ -189,24 +210,62 @@ private fun BookingAction(
         }
         BookingButtonState.Full -> UnavailableButton("Booking unavailable: event full")
         BookingButtonState.Started -> UnavailableButton("Booking closed: event has started")
-        is BookingButtonState.Clash -> UnavailableButton("Booking unavailable: time clash")
+        is BookingButtonState.Clash -> UnavailableButton("Booking unavailable: time clash", onClick = onClashButtonClick)
     }
 }
 
 /** Grey, inactive button used when booking is not possible (Figma 08 style). */
 @Composable
-private fun UnavailableButton(text: String) {
+private fun UnavailableButton(text: String, onClick: (() -> Unit)? = null) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(44.dp)
             .background(PlaceholderGrey)
-            .outlined(),
+            .outlined()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
     }
 }
+
+/** "Booking blocked" dialog from Figma 08. */
+@Composable
+private fun ClashDialog(dialog: ClashDialogUi, onViewExisting: () -> Unit, onDismiss: () -> Unit) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .fillMaxWidth()
+                .background(White)
+                .border(1.dp, DialogBorder)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text("Booking blocked", style = MaterialTheme.typography.headlineSmall)
+            Text(dialog.message, style = MaterialTheme.typography.bodyMedium)
+            Column(
+                modifier = Modifier.fillMaxWidth().background(SystemGrey).outlined().padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text("ALREADY BOOKED", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                Text(dialog.existingTitle, style = MaterialTheme.typography.titleSmall)
+                Text(dialog.existingDateLine, style = MaterialTheme.typography.bodyMedium)
+                Text(dialog.existingDetails, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(dialog.overlapLine, style = MaterialTheme.typography.titleSmall)
+            PrimaryButton(text = "View existing booking", onClick = onViewExisting)
+            SecondaryButton(text = "Dismiss", onClick = onDismiss)
+        }
+    }
+}
+
+/** Darker outline Figma uses for dialogs. */
+private val DialogBorder = Color(0xFF444444)
 
 @Preview(showBackground = true, widthDp = 411, heightDp = 900)
 @Composable

@@ -131,7 +131,8 @@ fun StudentShell() {
             ) {
                 EventDetailsRoute(
                     onBack = { navController.popBackStack() },
-                    onBooked = { reference -> navController.navigate(Routes.bookingConfirmed(reference)) }
+                    onBooked = { reference -> navController.navigate(Routes.bookingConfirmed(reference)) },
+                    onViewEvent = { eventId -> navController.navigate(Routes.eventDetails(eventId)) }
                 )
             }
             composable(

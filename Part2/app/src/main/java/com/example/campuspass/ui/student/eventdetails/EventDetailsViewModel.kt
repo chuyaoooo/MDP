@@ -46,13 +46,25 @@ data class EventDetailsUi(
     val attendanceNote: String
 )
 
+/** Content of the "Booking blocked" dialog (Figma 08). */
+data class ClashDialogUi(
+    val message: String,
+    val existingEventId: String,
+    val existingTitle: String,
+    val existingDateLine: String,
+    val existingDetails: String,
+    val overlapLine: String
+)
+
 data class EventDetailsUiState(
     val isLoading: Boolean = true,
     val notFound: Boolean = false,
     val event: EventDetailsUi? = null,
     /** Course the student filtered the marketplace by, highlighted in the course list. */
     val selectedCourse: String? = null,
-    val button: BookingButtonState = BookingButtonState.Available
+    val button: BookingButtonState = BookingButtonState.Available,
+    /** Non-null while the clash dialog is showing. */
+    val clashDialog: ClashDialogUi? = null
 )
 
 /**
@@ -68,6 +80,7 @@ class EventDetailsViewModel(
     private val eventId: String = checkNotNull(savedStateHandle.get<String>(ARG_EVENT_ID)) { "eventId missing" }
     private val selectedCourse: String? = savedStateHandle.get<String>(ARG_COURSE)
     private val bookingInProgress = MutableStateFlow(false)
+    private val clashDialogOpen = MutableStateFlow(false)
 
     /** Set to the new booking reference after a successful booking, so the screen can open the confirmation. */
     private val _confirmedReference = MutableStateFlow<String?>(null)
@@ -78,23 +91,26 @@ class EventDetailsViewModel(
             events.event(eventId),
             events.approvedEvents(),
             bookings.bookings(),
-            bookingInProgress
-        ) { event, allEvents, allBookings, inProgress ->
+            bookingInProgress,
+            clashDialogOpen
+        ) { event, allEvents, allBookings, inProgress, dialogOpen ->
             if (event == null) {
                 EventDetailsUiState(isLoading = false, notFound = true)
             } else {
                 val active = allBookings.filter { it.status == BookingStatus.BOOKED }
                 val myBooking = active.firstOrNull { it.eventId == event.id }
                 val bookedEvents = allEvents.filter { e -> active.any { it.eventId == e.id } }
+                val button = when {
+                    myBooking != null -> BookingButtonState.Booked(myBooking.reference)
+                    inProgress -> BookingButtonState.InProgress
+                    else -> buttonFor(BookingRules.check(event, bookedEvents, now()))
+                }
                 EventDetailsUiState(
                     isLoading = false,
                     event = toUi(event),
                     selectedCourse = selectedCourse,
-                    button = when {
-                        myBooking != null -> BookingButtonState.Booked(myBooking.reference)
-                        inProgress -> BookingButtonState.InProgress
-                        else -> buttonFor(BookingRules.check(event, bookedEvents, now()))
-                    }
+                    button = button,
+                    clashDialog = if (dialogOpen && button is BookingButtonState.Clash) clashUi(event, button.existing) else null
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EventDetailsUiState())
@@ -105,9 +121,18 @@ class EventDetailsViewModel(
             bookingInProgress.value = true
             val result = bookings.book(eventId)
             bookingInProgress.value = false
-            if (result is BookingResult.Success) _confirmedReference.value = result.booking.reference
+            when (result) {
+                is BookingResult.Success -> _confirmedReference.value = result.booking.reference
+                is BookingResult.Clash -> clashDialogOpen.value = true
+                else -> Unit // full or started: the button already explains why
+            }
         }
     }
+
+    /** The grey "time clash" button was tapped: explain the clash again. */
+    fun onClashButtonClick() { clashDialogOpen.value = true }
+
+    fun onDismissClash() { clashDialogOpen.value = false }
 
     /** Called once the screen has opened the confirmation, so it does not open again on rotation. */
     fun onConfirmationShown() { _confirmedReference.value = null }
@@ -131,6 +156,19 @@ class EventDetailsViewModel(
             BookingResult.AlreadyStarted -> BookingButtonState.Started
             is BookingResult.Clash -> BookingButtonState.Clash(blocked.existing)
             else -> BookingButtonState.Available
+        }
+
+        /** Builds the dialog text, e.g. "Overlap: 15:00–15:30. You cannot book both events." */
+        fun clashUi(target: Event, existing: Event): ClashDialogUi {
+            val (overlapStart, overlapEnd) = BookingRules.overlapWindow(target, existing)
+            return ClashDialogUi(
+                message = "${target.title}, ${EventFormat.timeRange(target)} on ${EventFormat.dayAndMonth(target)}, overlaps with your existing booking.",
+                existingEventId = existing.id,
+                existingTitle = existing.title,
+                existingDateLine = EventFormat.longDateTime(existing),
+                existingDetails = "${existing.location} · ${EventFormat.points(existing.cpdPoints)}",
+                overlapLine = "Overlap: ${EventFormat.clock(overlapStart)}–${EventFormat.clock(overlapEnd)}. You cannot book both events."
+            )
         }
 
         fun toUi(event: Event): EventDetailsUi {
