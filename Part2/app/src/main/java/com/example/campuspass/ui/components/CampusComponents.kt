@@ -273,6 +273,12 @@ fun CampusBottomBar(
     }
 }
 
+/** 1dp grey line used between sections. */
+@Composable
+fun CampusDivider(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(1.dp).background(BorderGrey))
+}
+
 /** Temporary screen for tabs that have not been built yet. */
 @Composable
 fun PlaceholderScreen(title: String) {

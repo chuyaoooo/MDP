@@ -2,11 +2,11 @@ package com.example.campuspass.ui.student.marketplace
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.campuspass.data.AppContainer
 import com.example.campuspass.data.model.Courses
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventCategory
 import com.example.campuspass.data.repository.EventRepository
-import com.example.campuspass.data.repository.SampleEventRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,7 +63,7 @@ private data class MarketplaceInputs(
  * The screen only reads [uiState] and reports user actions back here.
  */
 class MarketplaceViewModel(
-    repository: EventRepository = SampleEventRepository,
+    repository: EventRepository = AppContainer.eventRepository,
     private val now: () -> LocalDateTime = { LocalDateTime.now() }
 ) : ViewModel() {
 

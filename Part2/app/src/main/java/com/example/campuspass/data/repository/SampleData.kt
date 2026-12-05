@@ -1,23 +1,23 @@
 package com.example.campuspass.data.repository
 
+import com.example.campuspass.data.model.Booking
+import com.example.campuspass.data.model.BookingStatus
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventCategory
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flowOf
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 
 /**
- * Temporary in-memory events matching the Figma wireframes.
- * Dates are relative to today so the "This week" filter always has something to show.
- * TODO: replace with the Firebase-backed repository.
+ * Demo data matching the Figma wireframes, used until the Firebase backend is connected
+ * and in previews and tests. Dates are relative to today so the demo always looks current.
  */
-object SampleEventRepository : EventRepository {
+object SampleData {
 
     private fun at(daysFromToday: Long, hour: Int, minute: Int = 0): LocalDateTime =
         LocalDateTime.of(LocalDate.now().plusDays(daysFromToday), LocalTime.of(hour, minute))
 
+    /** Upcoming events shown in the marketplace. */
     val events: List<Event> = listOf(
         Event(
             id = "career-ready",
@@ -65,5 +65,46 @@ object SampleEventRepository : EventRepository {
         )
     )
 
-    override fun approvedEvents(): Flow<List<Event>> = flowOf(events)
+    /** Events that already happened, so My Bookings, Points and the leaderboard have history. */
+    val pastEvents: List<Event> = listOf(
+        Event(
+            id = "mock-interviews",
+            title = "Mock Interview Day",
+            category = EventCategory.CAREERS,
+            start = at(-20, 10), end = at(-20, 13),
+            cpdPoints = 10, capacity = 30, bookedCount = 30,
+            location = "Block F1 · Room F1A23",
+            organiser = "Careers Service",
+            description = "One-to-one practice interviews with feedback."
+        ),
+        Event(
+            id = "public-speaking",
+            title = "Public Speaking Basics",
+            category = EventCategory.SKILLS,
+            start = at(-12, 16), end = at(-12, 17),
+            cpdPoints = 5, capacity = 25, bookedCount = 22,
+            location = "Trent Building · Room TB102",
+            organiser = "Debate Society",
+            description = "Simple techniques to present with confidence."
+        ),
+        Event(
+            id = "hackathon-briefing",
+            title = "Hackathon Volunteer Briefing",
+            category = EventCategory.COMMUNITY,
+            start = at(-5, 18), end = at(-5, 19),
+            cpdPoints = 15, capacity = 40, bookedCount = 35,
+            location = "Block B · Computer Lab 2",
+            organiser = "Computer Science Society",
+            description = "Briefing for students volunteering at the campus hackathon."
+        )
+    )
+
+    val allEvents: List<Event> = events + pastEvents
+
+    /** The demo student has already attended the three past events. */
+    val bookings: List<Booking> = listOf(
+        Booking("SCPD-1001", "mock-interviews", at(-25, 9), BookingStatus.ATTENDED),
+        Booking("SCPD-1002", "public-speaking", at(-15, 9), BookingStatus.ATTENDED),
+        Booking("SCPD-1003", "hackathon-briefing", at(-8, 9), BookingStatus.ATTENDED)
+    )
 }

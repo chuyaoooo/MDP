@@ -31,7 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.campuspass.data.repository.SampleEventRepository
+import com.example.campuspass.data.repository.SampleData
 import com.example.campuspass.ui.components.CampusAppBar
 import com.example.campuspass.ui.components.CampusFilterChip
 import com.example.campuspass.ui.components.CampusTextField
@@ -49,7 +49,7 @@ import com.example.campuspass.ui.theme.White
 /** Connects the marketplace screen to its ViewModel. */
 @Composable
 fun MarketplaceRoute(
-    onEventClick: (String) -> Unit,
+    onEventClick: (eventId: String, course: String?) -> Unit,
     viewModel: MarketplaceViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -62,7 +62,8 @@ fun MarketplaceRoute(
             onDismissCoursePicker = viewModel::onDismissCoursePicker,
             onCourseSelected = viewModel::onCourseSelected,
             onClearCourse = viewModel::onClearCourse,
-            onEventClick = onEventClick
+            // Pass the course along so Event details can highlight it
+            onEventClick = { id -> onEventClick(id, state.selectedCourse) }
         )
     )
 }
@@ -252,7 +253,7 @@ private fun MarketplaceScreenPreview() {
     CampusPassTheme {
         MarketplaceScreen(
             state = MarketplaceUiState(
-                events = SampleEventRepository.events.take(3).map { MarketplaceViewModel.toCardUi(it) },
+                events = SampleData.events.take(3).map { MarketplaceViewModel.toCardUi(it) },
                 isLoading = false
             ),
             actions = MarketplaceActions()
@@ -268,7 +269,7 @@ private fun MarketplaceFilteredPreview() {
         MarketplaceScreen(
             state = MarketplaceUiState(
                 selectedCourse = course,
-                events = SampleEventRepository.events
+                events = SampleData.events
                     .filter { it.qualifiesFor(course) }
                     .map { MarketplaceViewModel.toCardUi(it, course) },
                 isLoading = false

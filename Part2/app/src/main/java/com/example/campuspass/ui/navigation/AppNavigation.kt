@@ -1,19 +1,25 @@
 package com.example.campuspass.ui.navigation
 
+import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.campuspass.ui.components.BottomBarItem
 import com.example.campuspass.ui.components.CampusBottomBar
 import com.example.campuspass.ui.components.PlaceholderScreen
 import com.example.campuspass.ui.login.LoginRoute
+import com.example.campuspass.ui.student.eventdetails.EventDetailsRoute
+import com.example.campuspass.ui.student.eventdetails.EventDetailsViewModel
 import com.example.campuspass.ui.student.marketplace.MarketplaceRoute
 
 /** Route names for every destination in the app. */
@@ -28,6 +34,20 @@ object Routes {
     const val POINTS = "points"
     const val LEADERBOARD = "leaderboard"
     const val PROFILE = "profile"
+
+    // Student screens opened from a tab
+    const val EVENT_DETAILS =
+        "event/{${EventDetailsViewModel.ARG_EVENT_ID}}?${EventDetailsViewModel.ARG_COURSE}={${EventDetailsViewModel.ARG_COURSE}}"
+
+    fun eventDetails(eventId: String, course: String? = null): String =
+        "event/$eventId" + (course?.let { "?${EventDetailsViewModel.ARG_COURSE}=${Uri.encode(it)}" } ?: "")
+
+    /** Which bottom bar tab should look selected for a given screen. */
+    fun tabFor(route: String?): String? = when {
+        route == null -> null
+        route.startsWith("event/") -> HOME
+        else -> route
+    }
 }
 
 /** The six student tabs, in the order shown in Figma. */
@@ -57,7 +77,16 @@ fun CampusPassApp() {
     }
 }
 
-/** Student area: the bottom bar plus whichever tab is selected. */
+/** Switches to a bottom bar tab, keeping one copy of each tab and remembering its scroll position. */
+private fun NavHostController.openTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+/** Student area: the bottom bar plus whichever screen is open. */
 @Composable
 fun StudentShell() {
     val navController = rememberNavController()
@@ -68,15 +97,8 @@ fun StudentShell() {
         bottomBar = {
             CampusBottomBar(
                 items = studentTabs,
-                selectedRoute = currentRoute,
-                onSelect = { tab ->
-                    navController.navigate(tab.route) {
-                        // Keep one copy of each tab and remember its scroll position
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                selectedRoute = Routes.tabFor(currentRoute),
+                onSelect = { tab -> navController.openTab(tab.route) }
             )
         }
     ) { innerPadding ->
@@ -86,7 +108,20 @@ fun StudentShell() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(Routes.HOME) {
-                MarketplaceRoute(onEventClick = { /* TODO: open event details (next screen) */ })
+                MarketplaceRoute(onEventClick = { id, course -> navController.navigate(Routes.eventDetails(id, course)) })
+            }
+            composable(
+                route = Routes.EVENT_DETAILS,
+                arguments = listOf(
+                    navArgument(EventDetailsViewModel.ARG_EVENT_ID) { type = NavType.StringType },
+                    navArgument(EventDetailsViewModel.ARG_COURSE) {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) {
+                EventDetailsRoute(onBack = { navController.popBackStack() })
             }
             composable(Routes.BOOKINGS) { PlaceholderScreen("My Bookings") }
             composable(Routes.SCAN) { PlaceholderScreen("Check in") }
