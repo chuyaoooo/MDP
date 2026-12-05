@@ -18,6 +18,8 @@ import com.example.campuspass.ui.components.BottomBarItem
 import com.example.campuspass.ui.components.CampusBottomBar
 import com.example.campuspass.ui.components.PlaceholderScreen
 import com.example.campuspass.ui.login.LoginRoute
+import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedRoute
+import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedViewModel
 import com.example.campuspass.ui.student.eventdetails.EventDetailsRoute
 import com.example.campuspass.ui.student.eventdetails.EventDetailsViewModel
 import com.example.campuspass.ui.student.marketplace.MarketplaceRoute
@@ -39,6 +41,11 @@ object Routes {
     const val EVENT_DETAILS =
         "event/{${EventDetailsViewModel.ARG_EVENT_ID}}?${EventDetailsViewModel.ARG_COURSE}={${EventDetailsViewModel.ARG_COURSE}}"
 
+    const val BOOKING_CONFIRMED = "booking/{${BookingConfirmedViewModel.ARG_REFERENCE}}"
+    const val REMINDER_SETTINGS = "reminders"
+
+    fun bookingConfirmed(reference: String): String = "booking/$reference"
+
     fun eventDetails(eventId: String, course: String? = null): String =
         "event/$eventId" + (course?.let { "?${EventDetailsViewModel.ARG_COURSE}=${Uri.encode(it)}" } ?: "")
 
@@ -46,6 +53,7 @@ object Routes {
     fun tabFor(route: String?): String? = when {
         route == null -> null
         route.startsWith("event/") -> HOME
+        route.startsWith("booking/") || route == REMINDER_SETTINGS -> BOOKINGS
         else -> route
     }
 }
@@ -121,8 +129,22 @@ fun StudentShell() {
                     }
                 )
             ) {
-                EventDetailsRoute(onBack = { navController.popBackStack() })
+                EventDetailsRoute(
+                    onBack = { navController.popBackStack() },
+                    onBooked = { reference -> navController.navigate(Routes.bookingConfirmed(reference)) }
+                )
             }
+            composable(
+                route = Routes.BOOKING_CONFIRMED,
+                arguments = listOf(navArgument(BookingConfirmedViewModel.ARG_REFERENCE) { type = NavType.StringType })
+            ) {
+                BookingConfirmedRoute(
+                    onViewBookings = { navController.openTab(Routes.BOOKINGS) },
+                    onReminderSettings = { navController.navigate(Routes.REMINDER_SETTINGS) },
+                    onBrowseEvents = { navController.openTab(Routes.HOME) }
+                )
+            }
+            composable(Routes.REMINDER_SETTINGS) { PlaceholderScreen("Reminder settings") }
             composable(Routes.BOOKINGS) { PlaceholderScreen("My Bookings") }
             composable(Routes.SCAN) { PlaceholderScreen("Check in") }
             composable(Routes.POINTS) { PlaceholderScreen("Points") }

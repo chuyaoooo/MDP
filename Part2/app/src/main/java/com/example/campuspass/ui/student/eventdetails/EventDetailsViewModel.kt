@@ -69,6 +69,10 @@ class EventDetailsViewModel(
     private val selectedCourse: String? = savedStateHandle.get<String>(ARG_COURSE)
     private val bookingInProgress = MutableStateFlow(false)
 
+    /** Set to the new booking reference after a successful booking, so the screen can open the confirmation. */
+    private val _confirmedReference = MutableStateFlow<String?>(null)
+    val confirmedReference: StateFlow<String?> = _confirmedReference
+
     val uiState: StateFlow<EventDetailsUiState> =
         combine(
             events.event(eventId),
@@ -99,10 +103,14 @@ class EventDetailsViewModel(
         if (bookingInProgress.value) return
         viewModelScope.launch {
             bookingInProgress.value = true
-            bookings.book(eventId)
+            val result = bookings.book(eventId)
             bookingInProgress.value = false
+            if (result is BookingResult.Success) _confirmedReference.value = result.booking.reference
         }
     }
+
+    /** Called once the screen has opened the confirmation, so it does not open again on rotation. */
+    fun onConfirmationShown() { _confirmedReference.value = null }
 
     fun onCancelBooking(reference: String) {
         viewModelScope.launch { bookings.cancel(reference) }

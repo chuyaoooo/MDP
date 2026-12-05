@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -40,9 +41,20 @@ import com.example.campuspass.ui.theme.White
 @Composable
 fun EventDetailsRoute(
     onBack: () -> Unit,
+    onBooked: (reference: String) -> Unit,
     viewModel: EventDetailsViewModel = viewModel(factory = EventDetailsViewModel.Factory)
 ) {
     val state by viewModel.uiState.collectAsState()
+    val confirmedReference by viewModel.confirmedReference.collectAsState()
+
+    // Open "Booking confirmed" once, straight after a successful booking
+    LaunchedEffect(confirmedReference) {
+        confirmedReference?.let {
+            onBooked(it)
+            viewModel.onConfirmationShown()
+        }
+    }
+
     EventDetailsScreen(
         state = state,
         onBack = onBack,
