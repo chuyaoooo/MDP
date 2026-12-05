@@ -20,6 +20,7 @@ import com.example.campuspass.ui.components.PlaceholderScreen
 import com.example.campuspass.ui.login.LoginRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedViewModel
+import com.example.campuspass.ui.student.bookings.MyBookingsRoute
 import com.example.campuspass.ui.student.eventdetails.EventDetailsRoute
 import com.example.campuspass.ui.student.eventdetails.EventDetailsViewModel
 import com.example.campuspass.ui.student.marketplace.MarketplaceRoute
@@ -146,7 +147,12 @@ fun StudentShell() {
                 )
             }
             composable(Routes.REMINDER_SETTINGS) { PlaceholderScreen("Reminder settings") }
-            composable(Routes.BOOKINGS) { PlaceholderScreen("My Bookings") }
+            composable(Routes.BOOKINGS) {
+                MyBookingsRoute(
+                    onViewBooking = { eventId -> navController.navigate(Routes.eventDetails(eventId)) },
+                    onReminderSettings = { navController.navigate(Routes.REMINDER_SETTINGS) }
+                )
+            }
             composable(Routes.SCAN) { PlaceholderScreen("Check in") }
             composable(Routes.POINTS) { PlaceholderScreen("Points") }
             composable(Routes.LEADERBOARD) { PlaceholderScreen("Leaderboard") }
