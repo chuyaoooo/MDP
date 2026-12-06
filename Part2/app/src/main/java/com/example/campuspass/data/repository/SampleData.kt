@@ -17,8 +17,26 @@ object SampleData {
     private fun at(daysFromToday: Long, hour: Int, minute: Int = 0): LocalDateTime =
         LocalDateTime.of(LocalDate.now().plusDays(daysFromToday), LocalTime.of(hour, minute))
 
+    /** Each demo event gets its own check-in secret. */
+    private fun withSecret(event: Event) = event.copy(checkInSecret = "demo-secret-${event.id}")
+
+    /** Starts 30 minutes ago and runs for 2 hours, so the QR check-in can be tried at any time. */
+    private val happeningNow: Event = run {
+        val start = LocalDateTime.now().withSecond(0).withNano(0).minusMinutes(30)
+        Event(
+            id = "study-skills",
+            title = "Study Skills Clinic",
+            category = EventCategory.SKILLS,
+            start = start, end = start.plusHours(2),
+            cpdPoints = 5, capacity = 30, bookedCount = 18,
+            location = "Library · Group Room 3",
+            organiser = "Academic Skills Club",
+            description = "Drop-in help with note taking, revision plans and exam technique."
+        )
+    }
+
     /** Upcoming events shown in the marketplace. */
-    val events: List<Event> = listOf(
+    val events: List<Event> = (listOf(happeningNow) + listOf(
         Event(
             id = "career-ready",
             title = "Career Ready Workshop",
@@ -63,7 +81,7 @@ object SampleData {
             description = "Turn raw data into clear charts using Python.",
             eligibleCourses = listOf("BSc Computer Science", "BSc Software Engineering")
         )
-    )
+    )).map(::withSecret)
 
     /** Events that already happened, so My Bookings, Points and the leaderboard have history. */
     val pastEvents: List<Event> = listOf(
@@ -97,7 +115,7 @@ object SampleData {
             organiser = "Computer Science Society",
             description = "Briefing for students volunteering at the campus hackathon."
         )
-    )
+    ).map(::withSecret)
 
     val allEvents: List<Event> = events + pastEvents
 
@@ -105,6 +123,8 @@ object SampleData {
     val bookings: List<Booking> = listOf(
         Booking("SCPD-1001", "mock-interviews", at(-25, 9), BookingStatus.ATTENDED),
         Booking("SCPD-1002", "public-speaking", at(-15, 9), BookingStatus.ATTENDED),
-        Booking("SCPD-1003", "hackathon-briefing", at(-8, 9), BookingStatus.ATTENDED)
+        Booking("SCPD-1003", "hackathon-briefing", at(-8, 9), BookingStatus.ATTENDED),
+        // Booked but not checked in yet: ready for the QR check-in demo
+        Booking("SCPD-1004", "study-skills", at(-1, 9), BookingStatus.BOOKED)
     )
 }

@@ -25,6 +25,16 @@ class InMemoryBookingRepository(
 
     override fun bookings(): Flow<List<Booking>> = state
 
+    /** Current snapshot, used by check-in. */
+    fun snapshot(): List<Booking> = state.value
+
+    /** Marks the student's active booking for [eventId] as attended after a valid check-in. */
+    fun markAttended(eventId: String) {
+        state.update { list ->
+            list.map { if (it.eventId == eventId && it.status == BookingStatus.BOOKED) it.copy(status = BookingStatus.ATTENDED) else it }
+        }
+    }
+
     override suspend fun book(eventId: String): BookingResult {
         val allEvents = events.snapshot()
         val target = allEvents.firstOrNull { it.id == eventId } ?: return BookingResult.NotFound
