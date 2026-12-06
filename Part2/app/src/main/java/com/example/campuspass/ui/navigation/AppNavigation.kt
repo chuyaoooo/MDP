@@ -22,6 +22,7 @@ import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedViewModel
 import com.example.campuspass.ui.student.bookings.MyBookingsRoute
 import com.example.campuspass.ui.student.checkin.CheckInRoute
+import com.example.campuspass.ui.student.profile.ProfileRoute
 import com.example.campuspass.ui.student.eventdetails.EventDetailsRoute
 import com.example.campuspass.ui.student.eventdetails.EventDetailsViewModel
 import com.example.campuspass.ui.student.marketplace.MarketplaceRoute
@@ -55,7 +56,7 @@ object Routes {
     fun tabFor(route: String?): String? = when {
         route == null -> null
         route.startsWith("event/") -> HOME
-        route.startsWith("booking/") || route == REMINDER_SETTINGS -> BOOKINGS
+        route.startsWith("booking/") -> BOOKINGS
         else -> route
     }
 }
@@ -83,7 +84,14 @@ fun CampusPassApp() {
                 }
             })
         }
-        composable(Routes.STUDENT) { StudentShell() }
+        composable(Routes.STUDENT) {
+            StudentShell(onLogout = {
+                navController.navigate(Routes.LOGIN) {
+                    // Clear the student screens so Back cannot return to them after logging out
+                    popUpTo(Routes.STUDENT) { inclusive = true }
+                }
+            })
+        }
     }
 }
 
@@ -98,7 +106,7 @@ private fun NavHostController.openTab(route: String) {
 
 /** Student area: the bottom bar plus whichever screen is open. */
 @Composable
-fun StudentShell() {
+fun StudentShell(onLogout: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -157,7 +165,12 @@ fun StudentShell() {
             composable(Routes.SCAN) { CheckInRoute() }
             composable(Routes.POINTS) { PlaceholderScreen("Points") }
             composable(Routes.LEADERBOARD) { PlaceholderScreen("Leaderboard") }
-            composable(Routes.PROFILE) { PlaceholderScreen("Profile") }
+            composable(Routes.PROFILE) {
+                ProfileRoute(
+                    onReminderSettings = { navController.navigate(Routes.REMINDER_SETTINGS) },
+                    onLogout = onLogout
+                )
+            }
         }
     }
 }

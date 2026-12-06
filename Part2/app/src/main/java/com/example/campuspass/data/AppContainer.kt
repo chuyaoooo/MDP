@@ -6,6 +6,8 @@ import com.example.campuspass.data.repository.InMemoryAttendanceRepository
 import com.example.campuspass.data.repository.EventRepository
 import com.example.campuspass.data.repository.InMemoryBookingRepository
 import com.example.campuspass.data.repository.InMemoryEventRepository
+import com.example.campuspass.data.repository.InMemoryStudentRepository
+import com.example.campuspass.data.repository.StudentRepository
 
 /**
  * One place that creates the app's repositories (simple manual dependency injection).
@@ -19,5 +21,6 @@ object AppContainer {
 
     val eventRepository: EventRepository get() = inMemoryEvents
     val bookingRepository: BookingRepository get() = inMemoryBookings
+    val studentRepository: StudentRepository by lazy { InMemoryStudentRepository() }
     val attendanceRepository: AttendanceRepository by lazy { InMemoryAttendanceRepository(inMemoryEvents, inMemoryBookings) }
 }

@@ -4,6 +4,7 @@ import com.example.campuspass.data.model.Booking
 import com.example.campuspass.data.model.BookingStatus
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventCategory
+import com.example.campuspass.data.model.Student
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -16,6 +17,18 @@ object SampleData {
 
     private fun at(daysFromToday: Long, hour: Int, minute: Int = 0): LocalDateTime =
         LocalDateTime.of(LocalDate.now().plusDays(daysFromToday), LocalTime.of(hour, minute))
+
+    /** The demo student shown on Profile, Points and the leaderboard. */
+    val student = Student(
+        uid = "demo-student",
+        name = "Alex Morgan",
+        studentId = "2401836",
+        email = "alex.morgan@nottingham.edu.my",
+        course = "BA Business Management",
+        yearOfStudy = 2,
+        school = "School of Business",
+        academicYear = "2026–27"
+    )
 
     /** Each demo event gets its own check-in secret. */
     private fun withSecret(event: Event) = event.copy(checkInSecret = "demo-secret-${event.id}")
