@@ -5,6 +5,7 @@ import com.example.campuspass.data.model.BookingStatus
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventCategory
 import com.example.campuspass.data.model.PointsRules
+import com.example.campuspass.data.model.PointsStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDateTime
@@ -33,5 +34,16 @@ class PointsRulesTest {
     @Test
     fun noAttendance_isZero() {
         assertEquals(0, PointsRules.earnedPoints(emptyList(), events))
+    }
+
+    @Test
+    fun pendingAndInvalidatedPoints_doNotCount() {
+        val bookings = listOf(
+            Booking("1", "a", time, BookingStatus.ATTENDED, PointsStatus.CREDITED),
+            Booking("2", "b", time, BookingStatus.ATTENDED, PointsStatus.PENDING),
+            Booking("3", "c", time, BookingStatus.ATTENDED, PointsStatus.INVALIDATED, "Left early")
+        )
+        assertEquals(10, PointsRules.earnedPoints(bookings, events))
+        assertEquals(15, PointsRules.pendingPoints(bookings, events))
     }
 }

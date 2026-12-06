@@ -20,6 +20,8 @@ private fun style(size: Int, weight: FontWeight, lineHeight: TextUnit = (size * 
 val Typography = Typography(
     // "CampusPass" on the login screen
     headlineLarge = style(30, FontWeight.SemiBold),
+    // Large numbers, e.g. "35 / 100 points"
+    headlineMedium = style(28, FontWeight.SemiBold),
     // Screen headings such as "Login" and "Discover events"
     headlineSmall = style(22, FontWeight.SemiBold),
     // App bar titles

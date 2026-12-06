@@ -26,6 +26,7 @@ import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedViewModel
 import com.example.campuspass.ui.student.bookings.MyBookingsRoute
 import com.example.campuspass.ui.student.checkin.CheckInRoute
+import com.example.campuspass.ui.student.points.PointsRoute
 import com.example.campuspass.ui.student.profile.ProfileRoute
 import com.example.campuspass.ui.student.reminders.ReminderSettingsRoute
 import com.example.campuspass.ui.student.eventdetails.EventDetailsRoute
@@ -177,7 +178,7 @@ fun StudentShell(onLogout: () -> Unit, openEventId: String? = null) {
                 )
             }
             composable(Routes.SCAN) { CheckInRoute() }
-            composable(Routes.POINTS) { PlaceholderScreen("Points") }
+            composable(Routes.POINTS) { PointsRoute() }
             composable(Routes.LEADERBOARD) { PlaceholderScreen("Leaderboard") }
             composable(Routes.PROFILE) {
                 ProfileRoute(
