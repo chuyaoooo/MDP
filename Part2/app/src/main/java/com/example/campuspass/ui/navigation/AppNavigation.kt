@@ -23,6 +23,7 @@ import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedViewMo
 import com.example.campuspass.ui.student.bookings.MyBookingsRoute
 import com.example.campuspass.ui.student.checkin.CheckInRoute
 import com.example.campuspass.ui.student.profile.ProfileRoute
+import com.example.campuspass.ui.student.reminders.ReminderSettingsRoute
 import com.example.campuspass.ui.student.eventdetails.EventDetailsRoute
 import com.example.campuspass.ui.student.eventdetails.EventDetailsViewModel
 import com.example.campuspass.ui.student.marketplace.MarketplaceRoute
@@ -155,7 +156,7 @@ fun StudentShell(onLogout: () -> Unit) {
                     onBrowseEvents = { navController.openTab(Routes.HOME) }
                 )
             }
-            composable(Routes.REMINDER_SETTINGS) { PlaceholderScreen("Reminder settings") }
+            composable(Routes.REMINDER_SETTINGS) { ReminderSettingsRoute(onBack = { navController.popBackStack() }) }
             composable(Routes.BOOKINGS) {
                 MyBookingsRoute(
                     onViewBooking = { eventId -> navController.navigate(Routes.eventDetails(eventId)) },
