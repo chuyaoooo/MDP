@@ -4,7 +4,11 @@ import android.net.Uri
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -74,7 +78,7 @@ val studentTabs = listOf(
 
 /** Top level: Login first, then the student area. Club screens will be added here later. */
 @Composable
-fun CampusPassApp() {
+fun CampusPassApp(openEventId: String? = null) {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = Routes.LOGIN) {
         composable(Routes.LOGIN) {
@@ -86,7 +90,7 @@ fun CampusPassApp() {
             })
         }
         composable(Routes.STUDENT) {
-            StudentShell(onLogout = {
+            StudentShell(openEventId = openEventId, onLogout = {
                 navController.navigate(Routes.LOGIN) {
                     // Clear the student screens so Back cannot return to them after logging out
                     popUpTo(Routes.STUDENT) { inclusive = true }
@@ -107,8 +111,17 @@ private fun NavHostController.openTab(route: String) {
 
 /** Student area: the bottom bar plus whichever screen is open. */
 @Composable
-fun StudentShell(onLogout: () -> Unit) {
+fun StudentShell(onLogout: () -> Unit, openEventId: String? = null) {
     val navController = rememberNavController()
+
+    // Opened from a reminder notification: go straight to that event, once (not again after rotation)
+    var openedFromNotification by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openEventId) {
+        if (openEventId != null && !openedFromNotification) {
+            openedFromNotification = true
+            navController.navigate(Routes.eventDetails(openEventId))
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 

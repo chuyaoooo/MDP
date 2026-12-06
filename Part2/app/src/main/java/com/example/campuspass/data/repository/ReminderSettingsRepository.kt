@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.update
 /** Which reminders the student wants before their booked events (group's own feature). */
 data class ReminderSettings(
     val dayBefore: Boolean = false,
-    val hourBefore: Boolean = true
+    val hourBefore: Boolean = true,
+    /** When the event's check-in window opens (15 minutes before the start). */
+    val checkInOpens: Boolean = true
 )
 
 interface ReminderSettingsRepository {
@@ -16,6 +18,7 @@ interface ReminderSettingsRepository {
     fun current(): ReminderSettings
     fun setDayBefore(enabled: Boolean)
     fun setHourBefore(enabled: Boolean)
+    fun setCheckInOpens(enabled: Boolean)
 }
 
 /** Saves the choices on the phone so they survive restarts ("Changes save automatically"). */
@@ -25,7 +28,8 @@ class SharedPrefsReminderSettingsRepository(context: Context) : ReminderSettings
     private val state = MutableStateFlow(
         ReminderSettings(
             dayBefore = prefs.getBoolean(KEY_DAY, false),
-            hourBefore = prefs.getBoolean(KEY_HOUR, true)
+            hourBefore = prefs.getBoolean(KEY_HOUR, true),
+            checkInOpens = prefs.getBoolean(KEY_CHECK_IN, true)
         )
     )
 
@@ -42,9 +46,15 @@ class SharedPrefsReminderSettingsRepository(context: Context) : ReminderSettings
         state.update { it.copy(hourBefore = enabled) }
     }
 
+    override fun setCheckInOpens(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_CHECK_IN, enabled).apply()
+        state.update { it.copy(checkInOpens = enabled) }
+    }
+
     private companion object {
         const val KEY_DAY = "day_before"
         const val KEY_HOUR = "hour_before"
+        const val KEY_CHECK_IN = "check_in_opens"
     }
 }
 
@@ -55,4 +65,5 @@ class InMemoryReminderSettingsRepository(initial: ReminderSettings = ReminderSet
     override fun current(): ReminderSettings = state.value
     override fun setDayBefore(enabled: Boolean) = state.update { it.copy(dayBefore = enabled) }
     override fun setHourBefore(enabled: Boolean) = state.update { it.copy(hourBefore = enabled) }
+    override fun setCheckInOpens(enabled: Boolean) = state.update { it.copy(checkInOpens = enabled) }
 }

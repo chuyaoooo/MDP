@@ -36,9 +36,12 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.campuspass.data.repository.ReminderSettings
+import com.example.campuspass.notifications.ReminderNotifications
+import com.example.campuspass.notifications.ReminderType
 import com.example.campuspass.ui.components.CampusAppBar
 import com.example.campuspass.ui.components.CampusDivider
 import com.example.campuspass.ui.components.CampusToggle
+import com.example.campuspass.ui.components.SecondaryButton
 import com.example.campuspass.ui.theme.CampusPassTheme
 import com.example.campuspass.ui.theme.TextSecondary
 import com.example.campuspass.ui.theme.White
@@ -46,6 +49,7 @@ import com.example.campuspass.ui.theme.White
 @Composable
 fun ReminderSettingsRoute(onBack: () -> Unit, viewModel: ReminderSettingsViewModel = viewModel()) {
     val settings by viewModel.settings.collectAsState()
+    val nextEvent by viewModel.nextBookedEvent.collectAsState()
     val context = LocalContext.current
 
     // Re-check notification permission whenever the screen comes back (e.g. after visiting Android settings)
@@ -71,6 +75,14 @@ fun ReminderSettingsRoute(onBack: () -> Unit, viewModel: ReminderSettingsViewMod
         onBack = onBack,
         onDayBeforeChange = { viewModel.onDayBeforeChange(it); askIfNeeded(it) },
         onHourBeforeChange = { viewModel.onHourBeforeChange(it); askIfNeeded(it) },
+        onCheckInOpensChange = { viewModel.onCheckInOpensChange(it); askIfNeeded(it) },
+        // Shows the reminder straight away, so it can be checked without waiting an hour
+        onSendTestReminder = nextEvent?.let { event ->
+            {
+                if (notificationsAllowed) ReminderNotifications.show(context, event, ReminderType.HOUR_BEFORE)
+                else askIfNeeded(true)
+            }
+        },
         onOpenSystemSettings = {
             context.startActivity(
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -87,7 +99,9 @@ fun ReminderSettingsScreen(
     onBack: () -> Unit,
     onDayBeforeChange: (Boolean) -> Unit,
     onHourBeforeChange: (Boolean) -> Unit,
-    onOpenSystemSettings: () -> Unit
+    onOpenSystemSettings: () -> Unit,
+    onCheckInOpensChange: (Boolean) -> Unit = {},
+    onSendTestReminder: (() -> Unit)? = null
 ) {
     Column(Modifier.fillMaxSize().background(White)) {
         CampusAppBar(title = "Reminder settings", onBack = onBack)
@@ -108,6 +122,8 @@ fun ReminderSettingsScreen(
                 CampusDivider()
                 ReminderRow("1 hour before", settings.hourBefore, onHourBeforeChange)
                 CampusDivider()
+                ReminderRow("When check-in opens", settings.checkInOpens, onCheckInOpensChange)
+                CampusDivider()
             }
 
             Text(
@@ -124,6 +140,9 @@ fun ReminderSettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.clickable(role = Role.Button, onClick = onOpenSystemSettings)
             )
+            if (onSendTestReminder != null) {
+                SecondaryButton(text = "Send a test reminder", onClick = onSendTestReminder)
+            }
         }
     }
 }
