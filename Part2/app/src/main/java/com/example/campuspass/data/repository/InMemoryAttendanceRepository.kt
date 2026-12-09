@@ -4,6 +4,7 @@ import com.example.campuspass.data.model.AttendanceRules
 import com.example.campuspass.data.model.BookingStatus
 import com.example.campuspass.data.model.CheckInCodes
 import com.example.campuspass.data.model.CheckInResult
+import com.example.campuspass.data.model.PointsStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
@@ -15,6 +16,8 @@ import java.time.LocalDateTime
 class InMemoryAttendanceRepository(
     private val events: InMemoryEventRepository,
     private val bookings: InMemoryBookingRepository,
+    /** Check-ins by other students, so the club screens have a realistic roster in the demo. */
+    private val others: Map<String, List<Attendee>> = SampleData.otherCheckIns,
     private val now: () -> LocalDateTime = { LocalDateTime.now() }
 ) : AttendanceRepository {
 
@@ -26,19 +29,21 @@ class InMemoryAttendanceRepository(
         return result
     }
 
-    /** With one demo student, the list is that student once they have checked in. */
+    /** The demo student once they have checked in, plus the other students' check-ins. */
     override fun attendees(eventId: String): Flow<List<Attendee>> =
         bookings.bookings().map { list ->
-            list.filter { it.eventId == eventId && it.status == BookingStatus.ATTENDED }
+            val demoStudent = list.filter { it.eventId == eventId && it.status == BookingStatus.ATTENDED }
                 .map {
                     Attendee(
                         name = SampleData.student.name,
                         checkedInAt = it.attendedAt ?: it.bookedAt,
                         studentId = SampleData.student.studentId,
                         bookingReference = it.reference,
-                        offlinePending = it.pointsStatus == com.example.campuspass.data.model.PointsStatus.PENDING
+                        offlinePending = it.pointsStatus == PointsStatus.PENDING,
+                        invalidReason = if (it.pointsStatus == PointsStatus.INVALIDATED) it.invalidReason ?: "Rejected by the server" else null
                     )
                 }
+            (others[eventId].orEmpty() + demoStudent).sortedBy { it.checkedInAt }
         }
 
     override suspend fun checkInWithCode(eventId: String, code: String): CheckInResult {

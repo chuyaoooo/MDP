@@ -32,6 +32,7 @@ import com.example.campuspass.ui.club.dashboard.ClubDashboardRoute
 import com.example.campuspass.ui.club.event.ClubEventRoute
 import com.example.campuspass.ui.club.event.ClubEventViewModel
 import com.example.campuspass.ui.club.event.ExpandedQrRoute
+import com.example.campuspass.ui.club.sync.SyncStatusRoute
 import com.example.campuspass.ui.club.signin.ClubSignInRoute
 import com.example.campuspass.ui.club.submission.SubmissionDetailsRoute
 import com.example.campuspass.ui.club.submission.SubmissionDetailsViewModel
@@ -253,8 +254,8 @@ fun ClubShell(onLoggedOut: () -> Unit) {
                 // Back to the dashboard, where the event shows as "Pending approval" or "Draft"
                 CreateEventRoute(onDone = { navController.popBackStack(Routes.CLUB_HOME, inclusive = false) })
             }
-            // Restyled to the club Figma in the next screens (06 Live attendance, 09 Club access)
-            composable(Routes.CLUB_ATTENDANCE) { PlaceholderScreen("Attendance") }
+            // Club access is restyled in the next screen (09)
+            composable(Routes.CLUB_ATTENDANCE) { SyncStatusRoute() }
             composable(Routes.CLUB_ACCESS) {
                 Column {
                     PlaceholderScreen("Access")

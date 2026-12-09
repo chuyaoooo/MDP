@@ -11,8 +11,12 @@ data class Attendee(
     val studentId: String = "",
     val bookingReference: String = "",
     /** True while an offline check-in is waiting to sync and be validated by the server (R4). */
-    val offlinePending: Boolean = false
-)
+    val offlinePending: Boolean = false,
+    /** Set when the server rejected the record (for example a bad venue signature). No points are earned. */
+    val invalidReason: String? = null
+) {
+    val isSystemInvalid: Boolean get() = invalidReason != null
+}
 
 /** Records that a student attended an event (R3). */
 interface AttendanceRepository {

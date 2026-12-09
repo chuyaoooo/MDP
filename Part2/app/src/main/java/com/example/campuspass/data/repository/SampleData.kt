@@ -201,6 +201,21 @@ object SampleData {
 
     val allEvents: List<Event> = events + pastEvents + clubRequests
 
+    /**
+     * Other students who checked in to the live Study Skills Clinic: one synced, one still offline
+     * on their phone and one the server rejected (club Figma 06 and 08).
+     */
+    val otherCheckIns: Map<String, List<Attendee>> = run {
+        val start = happeningNow.start
+        mapOf(
+            happeningNow.id to listOf(
+                Attendee("Aisha Rahman", start.plusMinutes(6), "2401842", "SCPD-2042"),
+                Attendee("Ben Lee", start.plusMinutes(7), "2401843", "SCPD-2043", offlinePending = true),
+                Attendee("Chen Wong", start.plusMinutes(8), "2401844", "SCPD-2044", invalidReason = "Invalid venue signature")
+            )
+        )
+    }
+
     /** The demo student has already attended the three past events. */
     val bookings: List<Booking> = listOf(
         Booking("SCPD-1001", "mock-interviews", at(-25, 9), BookingStatus.ATTENDED),

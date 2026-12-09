@@ -39,7 +39,7 @@ class CheckInEndToEndTest {
             seed = listOf(Booking("SCPD-1004", "study-skills", start.minusDays(1), BookingStatus.BOOKED)),
             now = { now }
         )
-        return Triple(events, bookings, InMemoryAttendanceRepository(events, bookings, now = { now }))
+        return Triple(events, bookings, InMemoryAttendanceRepository(events, bookings, others = emptyMap(), now = { now }))
     }
 
     @Test

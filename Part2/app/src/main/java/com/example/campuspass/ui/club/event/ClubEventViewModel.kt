@@ -110,6 +110,12 @@ class ClubEventViewModel(
             initializer { ClubEventViewModel(createSavedStateHandle()) }
         }
 
+        private fun validationWord(a: Attendee): String = when {
+            a.isSystemInvalid -> "system-invalid"
+            a.offlinePending -> "offline pending"
+            else -> "validated"
+        }
+
         /** Countdown text for the rotating code, e.g. "00:08". */
         fun countdown(secondsLeft: Long): String = "00:%02d".format(secondsLeft)
 
@@ -128,7 +134,7 @@ class ClubEventViewModel(
         fun toUi(event: Event, club: Club?, attendees: List<Attendee>, time: LocalDateTime): ClubEventUiState {
             val clubName = club?.name ?: event.organiser
             val canStart = AttendanceRules.canStartAttendance(event, time)
-            val validated = attendees.count { !it.offlinePending }
+            val validated = attendees.count { !it.offlinePending && !it.isSystemInvalid }
             val pending = attendees.count { it.offlinePending }
             val notCheckedIn = (event.bookedCount - attendees.size).coerceAtLeast(0)
             val latest = attendees.maxByOrNull { it.checkedInAt }
@@ -154,12 +160,12 @@ class ClubEventViewModel(
                 rosterValidatedLine = "$validated server-validated · $pending offline pending",
                 rosterMissingLine = "$notCheckedIn not checked in · No manual points grant",
                 latestAttendee = latest?.let { "${it.name} · ${it.studentId} · Booking ${it.bookingReference}" },
-                latestValidation = latest?.let { "System validation: ${if (it.offlinePending) "offline pending" else "validated"}" },
+                latestValidation = latest?.let { "System validation: ${validationWord(it)}" },
                 latestFooter = latest?.let {
                     "Checked in ${EventFormat.clock(it.checkedInAt)} · ${if (it.offlinePending) "Auto-sync pending" else "Synced"} · No club approval"
                 },
                 rosterLines = attendees.sortedBy { it.checkedInAt }.map {
-                    "${it.name} · ${EventFormat.clock(it.checkedInAt)} · ${if (it.offlinePending) "offline pending" else "validated"}"
+                    "${it.name} · ${EventFormat.clock(it.checkedInAt)} · ${validationWord(it)}"
                 }
             )
         }
