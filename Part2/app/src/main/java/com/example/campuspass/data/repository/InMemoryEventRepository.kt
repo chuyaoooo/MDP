@@ -1,5 +1,6 @@
 package com.example.campuspass.data.repository
 
+import com.example.campuspass.data.model.AttendanceState
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventDraft
 import com.example.campuspass.data.model.EventStatus
@@ -44,6 +45,10 @@ class InMemoryEventRepository(initial: List<Event> = SampleData.allEvents) : Eve
         )
         state.update { it + event }
         return event
+    }
+
+    override suspend fun setAttendance(eventId: String, state: AttendanceState) {
+        this.state.update { list -> list.map { if (it.id == eventId) it.copy(attendance = state) else it } }
     }
 
     override fun event(id: String): Flow<Event?> = state.map { list -> list.firstOrNull { it.id == id } }

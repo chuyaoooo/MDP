@@ -32,7 +32,10 @@ class InMemoryBookingRepository(
     /** Marks the student's active booking for [eventId] as attended after a valid check-in. */
     fun markAttended(eventId: String) {
         state.update { list ->
-            list.map { if (it.eventId == eventId && it.status == BookingStatus.BOOKED) it.copy(status = BookingStatus.ATTENDED) else it }
+            list.map {
+                if (it.eventId == eventId && it.status == BookingStatus.BOOKED) it.copy(status = BookingStatus.ATTENDED, attendedAt = now())
+                else it
+            }
         }
     }
 

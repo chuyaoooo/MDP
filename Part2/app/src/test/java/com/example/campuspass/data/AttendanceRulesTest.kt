@@ -1,6 +1,7 @@
 package com.example.campuspass.data
 
 import com.example.campuspass.data.model.AttendanceRules
+import com.example.campuspass.data.model.AttendanceState
 import com.example.campuspass.data.model.Booking
 import com.example.campuspass.data.model.BookingStatus
 import com.example.campuspass.data.model.CheckInCodes
@@ -23,7 +24,8 @@ class AttendanceRulesTest {
     private val event = Event(
         id = "workshop", title = "Career Ready Workshop", category = EventCategory.CAREERS,
         start = start, end = start.plusMinutes(90), cpdPoints = 10, capacity = 30, bookedCount = 1,
-        location = "Room", organiser = "Club", description = "", checkInSecret = "secret-1"
+        location = "Room", organiser = "Club", description = "", checkInSecret = "secret-1",
+        attendance = AttendanceState.OPEN
     )
     private val booked = Booking("SCPD-1027", "workshop", start.minusDays(2), BookingStatus.BOOKED)
     private val during = start.plusMinutes(10)
@@ -111,6 +113,25 @@ class AttendanceRulesTest {
         val late = start.plusHours(3)
         val (slot, code) = codeAt(late)
         assertEquals(CheckInResult.Ended, check(slot, code, now = late))
+    }
+
+    @Test
+    fun beforeClubStartsAttendance_isNotOpen() {
+        val (slot, code) = codeAt(during)
+        assertEquals(CheckInResult.NotOpen, AttendanceRules.validate(event.copy(attendance = AttendanceState.NOT_STARTED), booked, slot, code, during, zone))
+    }
+
+    @Test
+    fun afterClubClosesAttendance_checkInIsRejected() {
+        val (slot, code) = codeAt(during)
+        assertEquals(CheckInResult.NotOpen, AttendanceRules.validate(event.copy(attendance = AttendanceState.CLOSED), booked, slot, code, during, zone))
+    }
+
+    @Test
+    fun clubCanStartAttendance_only15MinutesBeforeUntilTheEnd() {
+        assertEquals(false, AttendanceRules.canStartAttendance(event, start.minusMinutes(30)))
+        assertEquals(true, AttendanceRules.canStartAttendance(event, start.minusMinutes(15)))
+        assertEquals(false, AttendanceRules.canStartAttendance(event, start.plusHours(2)))
     }
 
     @Test

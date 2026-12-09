@@ -36,5 +36,7 @@ data class Booking(
     /** Reason given by the s-CPD office when points are removed. */
     val invalidReason: String? = null,
     /** Place in the queue when the student joined the waitlist. */
-    val waitlistPosition: Int? = null
+    val waitlistPosition: Int? = null,
+    /** When the student checked in, shown live to the club (story C-06). */
+    val attendedAt: LocalDateTime? = null
 )

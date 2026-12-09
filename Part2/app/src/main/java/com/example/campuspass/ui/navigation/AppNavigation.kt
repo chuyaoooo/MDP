@@ -23,6 +23,8 @@ import com.example.campuspass.data.model.Role
 import com.example.campuspass.ui.club.create.CreateEventRoute
 import com.example.campuspass.ui.club.create.CreateEventViewModel
 import com.example.campuspass.ui.club.dashboard.ClubDashboardRoute
+import com.example.campuspass.ui.club.event.ClubEventRoute
+import com.example.campuspass.ui.club.event.ClubEventViewModel
 import com.example.campuspass.ui.components.BottomBarItem
 import com.example.campuspass.ui.components.CampusBottomBar
 import com.example.campuspass.ui.login.LoginRoute
@@ -47,6 +49,9 @@ object Routes {
     // Club screens
     const val CLUB_HOME = "club/home"
     const val CLUB_CREATE = "club/create?${CreateEventViewModel.ARG_FROM}={${CreateEventViewModel.ARG_FROM}}"
+
+    const val CLUB_EVENT = "club/event/{${ClubEventViewModel.ARG_EVENT_ID}}"
+    fun clubEvent(eventId: String): String = "club/event/$eventId"
 
     /** Create a new event, optionally pre-filled from a rejected one. */
     fun clubCreate(fromEventId: String? = null): String =
@@ -137,10 +142,16 @@ fun ClubShell(onLoggedOut: () -> Unit) {
             composable(Routes.CLUB_HOME) {
                 ClubDashboardRoute(
                     onCreateEvent = { navController.navigate(Routes.clubCreate()) },
-                    onOpenEvent = { /* TODO: club event details and attendance (next screen) */ },
+                    onOpenEvent = { eventId -> navController.navigate(Routes.clubEvent(eventId)) },
                     onResubmit = { eventId -> navController.navigate(Routes.clubCreate(eventId)) },
                     onLoggedOut = onLoggedOut
                 )
+            }
+            composable(
+                route = Routes.CLUB_EVENT,
+                arguments = listOf(navArgument(ClubEventViewModel.ARG_EVENT_ID) { type = NavType.StringType })
+            ) {
+                ClubEventRoute(onBack = { navController.popBackStack() })
             }
             composable(
                 route = Routes.CLUB_CREATE,

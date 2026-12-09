@@ -1,12 +1,16 @@
 package com.example.campuspass.notifications
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.example.campuspass.MainActivity
 import com.example.campuspass.R
 import com.example.campuspass.data.model.Event
@@ -53,6 +57,10 @@ object ReminderNotifications {
     fun show(context: Context, event: Event, type: ReminderType) {
         val manager = NotificationManagerCompat.from(context)
         if (!manager.areNotificationsEnabled()) return
+        // Android 13+ needs the user's permission to post notifications
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
 
         // Tapping the notification (or "View booking") opens the app on this event
         val openIntent = Intent(context, MainActivity::class.java)

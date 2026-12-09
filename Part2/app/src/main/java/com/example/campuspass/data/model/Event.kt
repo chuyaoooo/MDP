@@ -17,6 +17,9 @@ enum class EventStatus(val label: String) {
     CANCELLED("Cancelled")
 }
 
+/** Whether the club is currently accepting check-ins (story C-05). */
+enum class AttendanceState { NOT_STARTED, OPEN, CLOSED }
+
 /** An s-CPD event created by a club. Students only see APPROVED ones. */
 data class Event(
     val id: String,
@@ -40,7 +43,9 @@ data class Event(
     val clubId: String = "",
     val status: EventStatus = EventStatus.APPROVED,
     /** Set by the s-CPD office when a request is rejected. */
-    val rejectionReason: String? = null
+    val rejectionReason: String? = null,
+    /** Students can only check in while the club has attendance open. */
+    val attendance: AttendanceState = AttendanceState.NOT_STARTED
 ) {
     val placesLeft: Int get() = (capacity - bookedCount).coerceAtLeast(0)
     val isFull: Boolean get() = placesLeft == 0

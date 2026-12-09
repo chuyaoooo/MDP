@@ -1,5 +1,6 @@
 package com.example.campuspass.data.repository
 
+import com.example.campuspass.data.model.AttendanceState
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventDraft
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,9 @@ interface EventRepository {
      * appears to students once the office approves it (R1).
      */
     suspend fun submitRequest(draft: EventDraft, clubId: String, organiser: String): Event
+
+    /** Club opens or closes check-in for one of its events (story C-05). */
+    suspend fun setAttendance(eventId: String, state: AttendanceState)
 
     /** A single event, or null if it does not exist. */
     fun event(id: String): Flow<Event?>

@@ -54,6 +54,8 @@ sealed interface CheckInResult {
     data object AlreadyCheckedIn : CheckInResult
     data class TooEarly(val opensAt: LocalDateTime) : CheckInResult
     data object Ended : CheckInResult
+    /** The club has not started attendance yet, or has closed it (story C-05). */
+    data object NotOpen : CheckInResult
     /** Right event and signature, but the code is from an old slot (e.g. a screenshot). */
     data object Expired : CheckInResult
     data object InvalidCode : CheckInResult
@@ -75,6 +77,10 @@ object AttendanceRules {
 
     fun opensAt(event: Event): LocalDateTime = event.start.minusMinutes(EARLY_MINUTES)
 
+    /** Clubs can start attendance from 15 minutes before the start until the event ends. */
+    fun canStartAttendance(event: Event, now: LocalDateTime): Boolean =
+        event.status == EventStatus.APPROVED && !now.isBefore(opensAt(event)) && !now.isAfter(event.end)
+
     fun validate(
         event: Event,
         booking: Booking?,
@@ -88,6 +94,7 @@ object AttendanceRules {
         if (booking.status == BookingStatus.ATTENDED) return CheckInResult.AlreadyCheckedIn
         if (now.isBefore(opensAt(event))) return CheckInResult.TooEarly(opensAt(event))
         if (now.isAfter(event.end)) return CheckInResult.Ended
+        if (event.attendance != AttendanceState.OPEN) return CheckInResult.NotOpen
 
         val epochSecond = now.atZone(zone).toEpochSecond()
         val currentSlot = epochSecond / CheckInCodes.SLOT_SECONDS

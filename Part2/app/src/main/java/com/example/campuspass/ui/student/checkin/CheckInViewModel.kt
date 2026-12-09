@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.campuspass.data.AppContainer
 import com.example.campuspass.data.model.AttendanceRules
+import com.example.campuspass.data.model.AttendanceState
 import com.example.campuspass.data.model.BookingStatus
 import com.example.campuspass.data.model.CheckInResult
 import com.example.campuspass.data.model.Event
@@ -112,14 +113,18 @@ class CheckInViewModel(
         }
 
         fun toUi(event: Event, now: LocalDateTime): ExpectedEventUi {
-            val open = !now.isBefore(AttendanceRules.opensAt(event))
+            val timeOpen = !now.isBefore(AttendanceRules.opensAt(event))
+            val clubOpened = event.attendance == AttendanceState.OPEN
             return ExpectedEventUi(
                 eventId = event.id,
                 title = event.title,
                 detailsLine = "${EventFormat.shortDateTime(event)} · ${EventFormat.points(event.cpdPoints)}",
-                note = if (open) "Points awarded after successful check-in."
-                else "Check-in opens at ${EventFormat.clock(AttendanceRules.opensAt(event))} on ${EventFormat.dayAndMonth(event)}.",
-                isOpen = open
+                note = when {
+                    !timeOpen -> "Check-in opens at ${EventFormat.clock(AttendanceRules.opensAt(event))} on ${EventFormat.dayAndMonth(event)}."
+                    !clubOpened -> "Waiting for the organiser to open check-in."
+                    else -> "Points awarded after successful check-in."
+                },
+                isOpen = timeOpen && clubOpened
             )
         }
 
@@ -133,6 +138,9 @@ class CheckInViewModel(
                 "Too early", "Check-in opens at ${EventFormat.clock(result.opensAt)}, 15 minutes before the start.", false
             )
             CheckInResult.Ended -> CheckInMessage("Check-in closed", "This event has ended.", false)
+            CheckInResult.NotOpen -> CheckInMessage(
+                "Check-in not open", "The organiser hasn't opened attendance, or has already closed it.", false
+            )
             CheckInResult.Expired -> CheckInMessage("Code expired", "This code is too old. Scan the code on the event screen again.", false)
             CheckInResult.InvalidCode -> CheckInMessage("Code not valid", "That code doesn't match this event. Check it and try again.", false)
             CheckInResult.NotACheckInCode -> CheckInMessage("Not a CampusPass code", "Scan the QR code shown by the event organiser.", false)

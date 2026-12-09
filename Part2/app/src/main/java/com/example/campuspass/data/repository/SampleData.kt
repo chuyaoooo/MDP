@@ -1,5 +1,6 @@
 package com.example.campuspass.data.repository
 
+import com.example.campuspass.data.model.AttendanceState
 import com.example.campuspass.data.model.Booking
 import com.example.campuspass.data.model.Club
 import com.example.campuspass.data.model.BookingStatus
@@ -74,7 +75,9 @@ object SampleData {
             cpdPoints = 5, capacity = 30, bookedCount = 18,
             location = "Library · Group Room 3",
             organiser = "Academic Skills Club",
-            description = "Drop-in help with note taking, revision plans and exam technique."
+            description = "Drop-in help with note taking, revision plans and exam technique.",
+            // Already open so the check-in can be tried; sign in as club.skills to see its QR code
+            attendance = AttendanceState.OPEN
         )
     }
 

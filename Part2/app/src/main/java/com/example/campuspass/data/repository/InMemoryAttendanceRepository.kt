@@ -4,6 +4,8 @@ import com.example.campuspass.data.model.AttendanceRules
 import com.example.campuspass.data.model.BookingStatus
 import com.example.campuspass.data.model.CheckInCodes
 import com.example.campuspass.data.model.CheckInResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.LocalDateTime
 
 /**
@@ -23,6 +25,13 @@ class InMemoryAttendanceRepository(
         if (result is CheckInResult.Success) bookings.markAttended(event.id)
         return result
     }
+
+    /** With one demo student, the list is that student once they have checked in. */
+    override fun attendees(eventId: String): Flow<List<Attendee>> =
+        bookings.bookings().map { list ->
+            list.filter { it.eventId == eventId && it.status == BookingStatus.ATTENDED }
+                .map { Attendee(SampleData.student.name, it.attendedAt ?: it.bookedAt) }
+        }
 
     override suspend fun checkInWithCode(eventId: String, code: String): CheckInResult {
         val event = events.snapshot().firstOrNull { it.id == eventId } ?: return CheckInResult.InvalidCode

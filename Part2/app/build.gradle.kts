@@ -55,6 +55,8 @@ dependencies {
     implementation(libs.mlkit.barcode.scanning)
     // Event reminders: schedules notifications that still fire if the app is closed
     implementation(libs.androidx.work.runtime.ktx)
+    // Draws the rotating attendance QR code on the club's screen
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
