@@ -226,7 +226,7 @@ fun ClubShell(onLoggedOut: () -> Unit) {
                 route = Routes.CLUB_LIVE,
                 arguments = listOf(navArgument(ClubEventViewModel.ARG_EVENT_ID) { type = NavType.StringType })
             ) {
-                ClubEventRoute(onBack = { navController.popBackStack() })
+                ClubEventRoute()
             }
             composable(
                 route = Routes.CLUB_CREATE,

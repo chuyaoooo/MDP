@@ -4,8 +4,15 @@ import com.example.campuspass.data.model.CheckInResult
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDateTime
 
-/** A student who has checked in, as the club sees it. */
-data class Attendee(val name: String, val checkedInAt: LocalDateTime)
+/** A student who has checked in, as the club sees it (club Figma 06). */
+data class Attendee(
+    val name: String,
+    val checkedInAt: LocalDateTime,
+    val studentId: String = "",
+    val bookingReference: String = "",
+    /** True while an offline check-in is waiting to sync and be validated by the server (R4). */
+    val offlinePending: Boolean = false
+)
 
 /** Records that a student attended an event (R3). */
 interface AttendanceRepository {

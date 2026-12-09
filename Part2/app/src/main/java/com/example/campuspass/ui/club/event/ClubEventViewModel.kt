@@ -10,56 +10,69 @@ import com.example.campuspass.data.AppContainer
 import com.example.campuspass.data.model.AttendanceRules
 import com.example.campuspass.data.model.AttendanceState
 import com.example.campuspass.data.model.CheckInCodes
+import com.example.campuspass.data.model.Club
 import com.example.campuspass.data.model.Event
-import com.example.campuspass.data.model.EventStatus
 import com.example.campuspass.data.repository.AttendanceRepository
 import com.example.campuspass.data.repository.Attendee
+import com.example.campuspass.data.repository.ClubRepository
 import com.example.campuspass.data.repository.EventRepository
-import com.example.campuspass.ui.common.EventFormat
 import com.example.campuspass.ui.club.dashboard.ClubDashboardViewModel
+import com.example.campuspass.ui.common.EventFormat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** The rotating code shown while attendance is open. */
-data class LiveCodeUi(val qrText: String, val code: String, val secondsLeft: Long)
+data class LiveCodeUi(val qrText: String, val code: String, val secondsLeft: Long, val expiresAt: String)
 
 data class ClubEventUiState(
     val isLoading: Boolean = true,
     val notFound: Boolean = false,
-    val title: String = "",
-    val dateLine: String = "",
-    val location: String = "",
-    val pointsLine: String = "",
-    val statusLabel: String = "",
-    val isApproved: Boolean = false,
-    val signUpLine: String = "",
+    val titleLine: String = "",
+    val approvedLine: String = "",
+    val timeVenueLine: String = "",
     val attendance: AttendanceState = AttendanceState.NOT_STARTED,
     val canStart: Boolean = false,
     val startHint: String = "",
     val liveCode: LiveCodeUi? = null,
-    val attendees: List<String> = emptyList(),
-    /** Shown after attendance is closed: attended and no-show counts (story C-06). */
-    val finalCounts: String? = null
+    val rosterTitle: String = "",
+    val rosterValidatedLine: String = "",
+    val rosterMissingLine: String = "",
+    /** Latest check-in, shown in the "Attendance status" card. */
+    val latestAttendee: String? = null,
+    val latestValidation: String? = null,
+    val latestFooter: String? = null,
+    val rosterLines: List<String> = emptyList(),
+    val isRosterOpen: Boolean = false
 )
 
 /**
- * A club's view of one event: locked details (C-04), sign-ups and live check-ins (C-06),
- * and opening/closing attendance with the rotating QR code (C-05).
+ * Live attendance console for one event: rotating venue QR (C-05), roster and live check-ins (C-06).
+ * Club Figma "06 Live attendance".
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ClubEventViewModel(
     savedStateHandle: SavedStateHandle,
     private val events: EventRepository = AppContainer.eventRepository,
     attendance: AttendanceRepository = AppContainer.attendanceRepository,
+    clubs: ClubRepository = AppContainer.clubRepository,
     private val now: () -> LocalDateTime = { LocalDateTime.now() }
 ) : ViewModel() {
 
     private val eventId: String = checkNotNull(savedStateHandle.get<String>(ARG_EVENT_ID))
+    private val rosterOpen = MutableStateFlow(false)
 
     /** Ticks every second so the QR code and countdown stay current. */
     private val clock = flow {
@@ -70,8 +83,11 @@ class ClubEventViewModel(
     }
 
     val uiState: StateFlow<ClubEventUiState> =
-        combine(events.event(eventId), attendance.attendees(eventId), clock) { event, attendees, time ->
-            if (event == null) ClubEventUiState(isLoading = false, notFound = true) else toUi(event, attendees, time)
+        events.event(eventId).flatMapLatest { event ->
+            if (event == null) flowOf(ClubEventUiState(isLoading = false, notFound = true))
+            else combine(clubs.club(event.clubId), attendance.attendees(eventId), clock, rosterOpen) { club, attendees, time, roster ->
+                toUi(event, club, attendees, time).copy(isRosterOpen = roster)
+            }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ClubEventUiState())
 
     fun onStartAttendance() {
@@ -82,8 +98,13 @@ class ClubEventViewModel(
         viewModelScope.launch { events.setAttendance(eventId, AttendanceState.CLOSED) }
     }
 
+    fun onOpenRoster() { rosterOpen.value = true }
+    fun onDismissRoster() { rosterOpen.value = false }
+
     companion object {
         const val ARG_EVENT_ID = "eventId"
+        private val clockSeconds = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ENGLISH)
+        private val shortDate = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 
         val Factory = viewModelFactory {
             initializer { ClubEventViewModel(createSavedStateHandle()) }
@@ -91,42 +112,52 @@ class ClubEventViewModel(
 
         fun liveCode(event: Event, time: LocalDateTime): LiveCodeUi {
             val slot = CheckInCodes.slotAt(time)
-            val secondsIntoSlot = time.atZone(java.time.ZoneId.systemDefault()).toEpochSecond() % CheckInCodes.SLOT_SECONDS
+            val secondsIntoSlot = time.atZone(ZoneId.systemDefault()).toEpochSecond() % CheckInCodes.SLOT_SECONDS
+            val secondsLeft = CheckInCodes.SLOT_SECONDS - secondsIntoSlot
             return LiveCodeUi(
                 qrText = CheckInCodes.qrPayload(event.checkInSecret, event.id, slot),
                 code = CheckInCodes.code(event.checkInSecret, event.id, slot),
-                secondsLeft = CheckInCodes.SLOT_SECONDS - secondsIntoSlot
+                secondsLeft = secondsLeft,
+                expiresAt = time.withNano(0).plusSeconds(secondsLeft).format(clockSeconds)
             )
         }
 
-        fun toUi(event: Event, attendees: List<Attendee>, time: LocalDateTime): ClubEventUiState {
-            val status = ClubDashboardViewModel.displayStatus(event, time)
-            val percent = if (event.capacity == 0) 0 else event.bookedCount * 100 / event.capacity
+        fun toUi(event: Event, club: Club?, attendees: List<Attendee>, time: LocalDateTime): ClubEventUiState {
+            val clubName = club?.name ?: event.organiser
             val canStart = AttendanceRules.canStartAttendance(event, time)
+            val validated = attendees.count { !it.offlinePending }
+            val pending = attendees.count { it.offlinePending }
+            val notCheckedIn = (event.bookedCount - attendees.size).coerceAtLeast(0)
+            val latest = attendees.maxByOrNull { it.checkedInAt }
+            val stateWord = when (event.attendance) {
+                AttendanceState.OPEN -> "Live"
+                AttendanceState.CLOSED -> "Closed"
+                AttendanceState.NOT_STARTED -> "Not started"
+            }
             return ClubEventUiState(
                 isLoading = false,
-                title = event.title,
-                dateLine = EventFormat.longDateTime(event),
-                location = event.location,
-                pointsLine = EventFormat.points(event.cpdPoints),
-                statusLabel = status,
-                isApproved = event.status == EventStatus.APPROVED,
-                signUpLine = "${event.bookedCount} / ${event.capacity} booked · $percent% full" +
-                    if (event.waitlistCount > 0) " · ${event.waitlistCount} waiting" else "",
+                titleLine = "${event.title} · $stateWord",
+                approvedLine = "University approved · ${ClubDashboardViewModel.eventCode(event, clubName)} · ${event.start.format(shortDate)}",
+                timeVenueLine = "${EventFormat.timeRange(event)} · ${event.location.replace(" · ", ", ")}",
                 attendance = event.attendance,
                 canStart = canStart,
                 startHint = when {
-                    event.status != EventStatus.APPROVED -> "Attendance is available once the s-CPD office approves the event."
                     time.isAfter(event.end) -> "This event has ended."
-                    !canStart -> "You can start attendance from ${EventFormat.clock(AttendanceRules.opensAt(event))} on ${EventFormat.dayAndMonth(event)}."
-                    else -> "Start attendance when students arrive. The QR code changes every 10 seconds."
+                    !canStart -> "Attendance can start from ${EventFormat.clock(AttendanceRules.opensAt(event))} on ${EventFormat.dayAndMonth(event)}."
+                    else -> "Start attendance when students arrive."
                 },
                 liveCode = if (event.attendance == AttendanceState.OPEN) liveCode(event, time) else null,
-                attendees = attendees.sortedBy { it.checkedInAt }.map { "${it.name} · ${EventFormat.clock(it.checkedInAt)}" },
-                finalCounts = if (event.attendance == AttendanceState.CLOSED) {
-                    val attended = attendees.size
-                    "$attended attended · ${(event.bookedCount - attended).coerceAtLeast(0)} no-shows"
-                } else null
+                rosterTitle = "Roster · ${event.bookedCount} booked / ${event.capacity} capacity",
+                rosterValidatedLine = "$validated server-validated · $pending offline pending",
+                rosterMissingLine = "$notCheckedIn not checked in · No manual points grant",
+                latestAttendee = latest?.let { "${it.name} · ${it.studentId} · Booking ${it.bookingReference}" },
+                latestValidation = latest?.let { "System validation: ${if (it.offlinePending) "offline pending" else "validated"}" },
+                latestFooter = latest?.let {
+                    "Checked in ${EventFormat.clock(it.checkedInAt)} · ${if (it.offlinePending) "Auto-sync pending" else "Synced"} · No club approval"
+                },
+                rosterLines = attendees.sortedBy { it.checkedInAt }.map {
+                    "${it.name} · ${EventFormat.clock(it.checkedInAt)} · ${if (it.offlinePending) "offline pending" else "validated"}"
+                }
             )
         }
     }

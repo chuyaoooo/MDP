@@ -30,7 +30,15 @@ class InMemoryAttendanceRepository(
     override fun attendees(eventId: String): Flow<List<Attendee>> =
         bookings.bookings().map { list ->
             list.filter { it.eventId == eventId && it.status == BookingStatus.ATTENDED }
-                .map { Attendee(SampleData.student.name, it.attendedAt ?: it.bookedAt) }
+                .map {
+                    Attendee(
+                        name = SampleData.student.name,
+                        checkedInAt = it.attendedAt ?: it.bookedAt,
+                        studentId = SampleData.student.studentId,
+                        bookingReference = it.reference,
+                        offlinePending = it.pointsStatus == com.example.campuspass.data.model.PointsStatus.PENDING
+                    )
+                }
         }
 
     override suspend fun checkInWithCode(eventId: String, code: String): CheckInResult {
