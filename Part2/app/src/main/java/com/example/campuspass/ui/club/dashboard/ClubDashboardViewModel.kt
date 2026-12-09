@@ -17,24 +17,26 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-/** One event on the club dashboard. */
+/** One event card on the club dashboard (club Figma 02). */
 data class ClubEventCardUi(
     val id: String,
     val title: String,
+    /** "27 Oct · 14:00–15:30 · PH-027" */
     val dateLine: String,
-    val statusLabel: String,
-    val isApproved: Boolean,
-    val detailLine: String,
-    /** Shown for rejected events (story C-03). */
+    /** "Approved · Published · Locked" */
+    val statusLine: String,
+    /** Shown for rejected events, with a way to submit a new request (story C-03). */
     val rejectionReason: String?
 )
 
 data class ClubDashboardUiState(
     val isLoading: Boolean = true,
     val clubName: String = "",
-    val email: String = "",
-    val summary: String = "",
+    val officerLine: String = "",
+    val eventsHeading: String = "",
     val events: List<ClubEventCardUi> = emptyList()
 )
 
@@ -51,12 +53,13 @@ class ClubDashboardViewModel(
         auth.currentAccount().flatMapLatest { account ->
             val clubId = account?.clubId ?: return@flatMapLatest flowOf(ClubDashboardUiState(isLoading = false))
             combine(clubs.club(clubId), events.clubEvents(clubId)) { club, clubEvents ->
+                val clubName = club?.name ?: "Your club"
                 ClubDashboardUiState(
                     isLoading = false,
-                    clubName = club?.name ?: "Your club",
-                    email = account.email,
-                    summary = summary(clubEvents, now()),
-                    events = clubEvents.map { toCard(it, now()) }
+                    clubName = clubName,
+                    officerLine = "${club?.officerName?.ifBlank { null } ?: account.email} · Only your club's events are shown",
+                    eventsHeading = "Your events · ${clubEvents.size} ${if (clubEvents.size == 1) "event" else "events"}",
+                    events = clubEvents.map { toCard(it, clubName, now()) }
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ClubDashboardUiState())
@@ -64,34 +67,38 @@ class ClubDashboardViewModel(
     fun onLogout() = auth.signOut()
 
     companion object {
+        private val dayMonth = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
+
         /** Status as the club sees it. Approved events that have ended are "Completed". */
         fun displayStatus(event: Event, now: LocalDateTime): String =
             if (event.status == EventStatus.APPROVED && !event.end.isAfter(now)) "Completed" else event.status.label
 
-        fun summary(events: List<Event>, now: LocalDateTime): String {
-            val counts = events.groupingBy { displayStatus(it, now) }.eachCount()
-            return listOf("Approved", "Pending approval", "Rejected", "Completed")
-                .mapNotNull { label -> counts[label]?.let { "$it ${label.lowercase()}" } }
-                .joinToString(" · ")
-                .ifEmpty { "No events yet" }
+        /** Second line of the card, worded like the Figma. */
+        fun statusLine(event: Event, now: LocalDateTime): String = when (displayStatus(event, now)) {
+            "Approved" -> "Approved · Published · Locked"
+            "Completed" -> "Completed · ${event.bookedCount} booked"
+            "Pending approval" -> "Pending approval · Not published"
+            "Draft" -> "Draft · Not submitted"
+            "Rejected" -> "Rejected · Not published"
+            else -> "Cancelled · Not published"
         }
 
-        fun toCard(event: Event, now: LocalDateTime): ClubEventCardUi {
-            val status = displayStatus(event, now)
-            return ClubEventCardUi(
-                id = event.id,
-                title = event.title,
-                dateLine = EventFormat.shortDateTime(event),
-                statusLabel = status,
-                isApproved = status == "Approved",
-                detailLine = when (status) {
-                    "Approved" -> "${event.bookedCount} / ${event.capacity} booked · Details locked"
-                    "Completed" -> "${event.bookedCount} / ${event.capacity} booked · Finished"
-                    "Pending approval" -> "${EventFormat.points(event.cpdPoints)} requested · Waiting for the s-CPD office"
-                    else -> "${EventFormat.points(event.cpdPoints)} requested"
-                },
-                rejectionReason = if (event.status == EventStatus.REJECTED) event.rejectionReason ?: "No reason given" else null
-            )
+        /**
+         * Short reference like "PH-027": the first two letters of the club's name, the last digit
+         * of the month and the day, as in the Figma examples (Photography Club, 27 Oct → PH-027).
+         */
+        fun eventCode(event: Event, clubName: String): String {
+            val initials = clubName.filter { it.isLetter() }.take(2).uppercase().ifEmpty { "EV" }
+            val month = event.start.monthValue % 10
+            return "$initials-$month${"%02d".format(event.start.dayOfMonth)}"
         }
+
+        fun toCard(event: Event, clubName: String, now: LocalDateTime) = ClubEventCardUi(
+            id = event.id,
+            title = event.title,
+            dateLine = "${event.start.format(dayMonth)} · ${EventFormat.timeRange(event)} · ${eventCode(event, clubName)}",
+            statusLine = statusLine(event, now),
+            rejectionReason = if (event.status == EventStatus.REJECTED) event.rejectionReason ?: "No reason given" else null
+        )
     }
 }

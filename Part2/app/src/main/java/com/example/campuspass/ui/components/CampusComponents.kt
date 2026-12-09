@@ -33,6 +33,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import com.example.campuspass.ui.theme.BorderGrey
 import com.example.campuspass.ui.theme.Navy
@@ -260,7 +262,9 @@ data class BottomBarItem(val route: String, val label: String)
 fun CampusBottomBar(
     items: List<BottomBarItem>,
     selectedRoute: String?,
-    onSelect: (BottomBarItem) -> Unit
+    onSelect: (BottomBarItem) -> Unit,
+    /** 11sp on the student bar, 12sp on the club bar (as in each Figma file). */
+    labelSize: TextUnit = 11.sp
 ) {
     Column(Modifier.background(White)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(BorderGrey))
@@ -279,6 +283,7 @@ fun CampusBottomBar(
                     Text(
                         text = item.label,
                         style = MaterialTheme.typography.labelSmall,
+                        fontSize = labelSize,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                         color = if (selected) White else TextPrimary,
                         maxLines = 1

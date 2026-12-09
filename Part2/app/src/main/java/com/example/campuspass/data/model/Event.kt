@@ -11,6 +11,8 @@ enum class EventCategory(val label: String) {
 
 /** Where an event is in the approval workflow (R1, stories C-03 and A-01). */
 enum class EventStatus(val label: String) {
+    /** Saved by the club but not sent to the s-CPD office yet. */
+    DRAFT("Draft"),
     PENDING("Pending approval"),
     APPROVED("Approved"),
     REJECTED("Rejected"),

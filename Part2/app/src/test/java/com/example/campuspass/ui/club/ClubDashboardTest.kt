@@ -33,22 +33,27 @@ class ClubDashboardTest {
 
     @Test
     fun rejectedEvent_showsTheReason() {
-        val card = ClubDashboardViewModel.toCard(event("r", 3, EventStatus.REJECTED, reason = "Too many points"), now)
-        assertEquals("Rejected", card.statusLabel)
+        val card = ClubDashboardViewModel.toCard(event("r", 3, EventStatus.REJECTED, reason = "Too many points"), "Careers Service", now)
+        assertEquals("Rejected · Not published", card.statusLine)
         assertEquals("Too many points", card.rejectionReason)
     }
 
     @Test
-    fun approvedEvent_isMarkedLocked() {
-        val card = ClubDashboardViewModel.toCard(event("a", 2, EventStatus.APPROVED), now)
-        assertEquals("28 / 40 booked · Details locked", card.detailLine)
-        assertNull(card.rejectionReason)
+    fun cardLines_matchFigmaWording() {
+        val approved = ClubDashboardViewModel.toCard(event("a", 2, EventStatus.APPROVED), "Photography Club", now)
+        assertEquals("Approved · Published · Locked", approved.statusLine)
+        assertNull(approved.rejectionReason)
+        assertEquals("Pending approval · Not published", ClubDashboardViewModel.statusLine(event("p", 5, EventStatus.PENDING), now))
+        assertEquals("Draft · Not submitted", ClubDashboardViewModel.statusLine(event("d", 5, EventStatus.DRAFT), now))
     }
 
     @Test
-    fun summary_countsEachStatus() {
-        val events = listOf(event("a", 2, EventStatus.APPROVED), event("p", 5, EventStatus.PENDING), event("r", 3, EventStatus.REJECTED))
-        assertEquals("1 approved · 1 pending approval · 1 rejected", ClubDashboardViewModel.summary(events, now))
+    fun eventCode_followsFigmaPattern() {
+        // 27 Oct -> PH-027 and 3 Nov -> PH-103, as in the club Figma
+        val oct27 = event("x", 0, EventStatus.APPROVED).copy(start = LocalDateTime.of(2026, 10, 27, 14, 0))
+        val nov3 = event("y", 0, EventStatus.APPROVED).copy(start = LocalDateTime.of(2026, 11, 3, 14, 0))
+        assertEquals("PH-027", ClubDashboardViewModel.eventCode(oct27, "Photography Club"))
+        assertEquals("PH-103", ClubDashboardViewModel.eventCode(nov3, "Photography Club"))
     }
 
     @Test

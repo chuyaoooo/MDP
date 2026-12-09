@@ -50,12 +50,12 @@ object SampleData {
 
     /** Demo club accounts. Sign in with one of these emails to see the club side. */
     val clubs: List<Club> = listOf(
-        Club("careers", "Careers Service", "club.careers@nottingham.edu.my"),
-        Club("leaders", "Student Leaders Club", "club.leaders@nottingham.edu.my"),
-        Club("green", "Green Society", "club.green@nottingham.edu.my"),
-        Club("cssoc", "Computer Science Society", "club.cssoc@nottingham.edu.my"),
-        Club("debate", "Debate Society", "club.debate@nottingham.edu.my"),
-        Club("skills", "Academic Skills Club", "club.skills@nottingham.edu.my")
+        Club("careers", "Careers Service", "club.careers@nottingham.edu.my", "Maya Tan"),
+        Club("leaders", "Student Leaders Club", "club.leaders@nottingham.edu.my", "Arif Hassan"),
+        Club("green", "Green Society", "club.green@nottingham.edu.my", "Chloe Ng"),
+        Club("cssoc", "Computer Science Society", "club.cssoc@nottingham.edu.my", "Ravi Menon"),
+        Club("debate", "Debate Society", "club.debate@nottingham.edu.my", "Nadia Yusof"),
+        Club("skills", "Academic Skills Club", "club.skills@nottingham.edu.my", "Ben Lau")
     )
 
     /** Each demo event gets its own check-in secret and is linked to the club that organises it. */

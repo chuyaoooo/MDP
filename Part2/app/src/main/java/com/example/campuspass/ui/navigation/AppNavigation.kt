@@ -2,6 +2,10 @@ package com.example.campuspass.ui.navigation
 
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
+import com.example.campuspass.ui.components.SecondaryButton
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +32,7 @@ import com.example.campuspass.ui.club.event.ClubEventViewModel
 import com.example.campuspass.ui.club.signin.ClubSignInRoute
 import com.example.campuspass.ui.components.BottomBarItem
 import com.example.campuspass.ui.components.CampusBottomBar
+import com.example.campuspass.ui.components.PlaceholderScreen
 import com.example.campuspass.ui.login.LoginRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedViewModel
@@ -50,6 +55,15 @@ object Routes {
 
     // Club screens
     const val CLUB_HOME = "club/home"
+    const val CLUB_ATTENDANCE = "club/attendance"
+    const val CLUB_ACCESS = "club/access"
+
+    /** Which club tab looks selected for a given screen. */
+    fun clubTabFor(route: String?): String? = when {
+        route == null -> null
+        route.startsWith("club/event") || route.startsWith("club/create") -> CLUB_HOME
+        else -> route
+    }
     const val CLUB_CREATE = "club/create?${CreateEventViewModel.ARG_FROM}={${CreateEventViewModel.ARG_FROM}}"
 
     const val CLUB_EVENT = "club/event/{${ClubEventViewModel.ARG_EVENT_ID}}"
@@ -144,11 +158,30 @@ fun CampusPassApp(openEventId: String? = null) {
     }
 }
 
-/** Club area: dashboard, creating events and running attendance. */
+/** The three club tabs, in the order shown in the club Figma. */
+val clubTabs = listOf(
+    BottomBarItem(Routes.CLUB_HOME, "Events"),
+    BottomBarItem(Routes.CLUB_ATTENDANCE, "Attendance"),
+    BottomBarItem(Routes.CLUB_ACCESS, "Access")
+)
+
+/** Club area: Events, Attendance and Access tabs (club Figma 02 onwards). */
 @Composable
 fun ClubShell(onLoggedOut: () -> Unit) {
     val navController = rememberNavController()
-    Scaffold { innerPadding ->
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    Scaffold(
+        bottomBar = {
+            CampusBottomBar(
+                items = clubTabs,
+                selectedRoute = Routes.clubTabFor(currentRoute),
+                onSelect = { tab -> navController.openTab(tab.route) },
+                labelSize = 12.sp
+            )
+        }
+    ) { innerPadding ->
         NavHost(
             navController = navController,
             startDestination = Routes.CLUB_HOME,
@@ -158,8 +191,7 @@ fun ClubShell(onLoggedOut: () -> Unit) {
                 ClubDashboardRoute(
                     onCreateEvent = { navController.navigate(Routes.clubCreate()) },
                     onOpenEvent = { eventId -> navController.navigate(Routes.clubEvent(eventId)) },
-                    onResubmit = { eventId -> navController.navigate(Routes.clubCreate(eventId)) },
-                    onLoggedOut = onLoggedOut
+                    onResubmit = { eventId -> navController.navigate(Routes.clubCreate(eventId)) }
                 )
             }
             composable(
@@ -181,6 +213,21 @@ fun ClubShell(onLoggedOut: () -> Unit) {
                     // Back to the dashboard, where the new request shows as "Pending approval"
                     onSubmitted = { navController.popBackStack(Routes.CLUB_HOME, inclusive = false) }
                 )
+            }
+            // Restyled to the club Figma in the next screens (06 Live attendance, 09 Club access)
+            composable(Routes.CLUB_ATTENDANCE) { PlaceholderScreen("Attendance") }
+            composable(Routes.CLUB_ACCESS) {
+                Column {
+                    PlaceholderScreen("Access")
+                    SecondaryButton(
+                        text = "Log out",
+                        onClick = {
+                            AppContainer.authRepository.signOut()
+                            onLoggedOut()
+                        },
+                        modifier = Modifier.padding(20.dp)
+                    )
+                }
             }
         }
     }
