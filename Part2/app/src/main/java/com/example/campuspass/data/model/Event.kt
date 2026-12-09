@@ -25,7 +25,9 @@ data class Event(
     /** Courses whose students earn s-CPD points here. Empty means every course qualifies. */
     val eligibleCourses: List<String> = emptyList(),
     /** Secret shared by the club's QR screen and the check-in check. Never shown to students. */
-    val checkInSecret: String = ""
+    val checkInSecret: String = "",
+    /** How many students are queued for a place when the event is full. */
+    val waitlistCount: Int = 0
 ) {
     val placesLeft: Int get() = (capacity - bookedCount).coerceAtLeast(0)
     val isFull: Boolean get() = placesLeft == 0

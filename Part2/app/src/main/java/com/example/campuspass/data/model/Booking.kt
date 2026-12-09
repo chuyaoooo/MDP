@@ -8,7 +8,11 @@ enum class BookingStatus {
     /** Student checked in at the event and earned the points. */
     ATTENDED,
     /** Student cancelled; the place went back to the pool. */
-    CANCELLED
+    CANCELLED,
+    /** Event was full; the student is queued for a place (story S-04). */
+    WAITLISTED,
+    /** A place became free and is offered to this student, who can accept or decline it. */
+    OFFERED
 }
 
 /** What happened to the points of an attended event (stories S-09 and S-10). */
@@ -30,5 +34,7 @@ data class Booking(
     /** Only meaningful once [status] is ATTENDED. */
     val pointsStatus: PointsStatus = PointsStatus.CREDITED,
     /** Reason given by the s-CPD office when points are removed. */
-    val invalidReason: String? = null
+    val invalidReason: String? = null,
+    /** Place in the queue when the student joined the waitlist. */
+    val waitlistPosition: Int? = null
 )

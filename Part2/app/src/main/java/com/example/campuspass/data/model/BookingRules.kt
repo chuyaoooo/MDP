@@ -11,6 +11,10 @@ sealed interface BookingResult {
     data object AlreadyBooked : BookingResult
     data object AlreadyStarted : BookingResult
     data object NotFound : BookingResult
+    /** Joined the waitlist of a full event. */
+    data class Waitlisted(val booking: Booking) : BookingResult
+    /** Tried to join the waitlist of an event that still has places: book it instead. */
+    data object NotFull : BookingResult
 }
 
 /** Outcome of trying to cancel a booking. */
@@ -52,6 +56,17 @@ object BookingRules {
      * Checks whether a student who already holds [bookedEvents] may book [target] at [now].
      * Returns the reason it is blocked, or null when booking is allowed.
      */
+    /**
+     * Checks whether the student may join the waitlist for [target]: same rules as booking,
+     * except the event must be full.
+     */
+    fun checkWaitlist(target: Event, bookedEvents: List<Event>, now: LocalDateTime): BookingResult? = when {
+        bookedEvents.any { it.id == target.id } -> BookingResult.AlreadyBooked
+        !target.start.isAfter(now) -> BookingResult.AlreadyStarted
+        !target.isFull -> BookingResult.NotFull
+        else -> findClash(target, bookedEvents)?.let { BookingResult.Clash(it) }
+    }
+
     fun check(target: Event, bookedEvents: List<Event>, now: LocalDateTime): BookingResult? = when {
         bookedEvents.any { it.id == target.id } -> BookingResult.AlreadyBooked
         !target.start.isAfter(now) -> BookingResult.AlreadyStarted

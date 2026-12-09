@@ -78,4 +78,46 @@ class InMemoryBookingRepositoryTest {
         val (_, bookings) = repos(event("a", 1))
         assertEquals(BookingResult.NotFound, bookings.book("missing"))
     }
+
+    @Test
+    fun fullEvent_canJoinWaitlist_withAPosition() = runBlocking {
+        val (events, bookings) = repos(event("full", 5, capacity = 2, booked = 2))
+        val result = bookings.joinWaitlist("full")
+        assertTrue(result is BookingResult.Waitlisted)
+        val booking = (result as BookingResult.Waitlisted).booking
+        assertEquals(BookingStatus.WAITLISTED, booking.status)
+        assertEquals(1, booking.waitlistPosition)
+        assertEquals(1, events.event("full").first()!!.waitlistCount)
+    }
+
+    @Test
+    fun eventWithPlaces_cannotBeWaitlisted() = runBlocking {
+        val (_, bookings) = repos(event("open", 5))
+        assertEquals(BookingResult.NotFull, bookings.joinWaitlist("open"))
+    }
+
+    @Test
+    fun freedPlace_isOfferedToWaitlist_andCanBeAccepted() = runBlocking {
+        val (events, bookings) = repos(event("full", 5, capacity = 2, booked = 2))
+        val reference = (bookings.joinWaitlist("full") as BookingResult.Waitlisted).booking.reference
+
+        // Another student cancels: the first person on the waitlist is invited
+        bookings.offerNextPlace("full")
+        assertEquals(BookingStatus.OFFERED, bookings.bookings().first().single().status)
+        assertEquals(0, events.event("full").first()!!.waitlistCount)
+
+        assertTrue(bookings.acceptOffer(reference) is BookingResult.Success)
+        assertEquals(BookingStatus.BOOKED, bookings.bookings().first().single().status)
+    }
+
+    @Test
+    fun decliningAnOffer_releasesThePlace() = runBlocking {
+        val (events, bookings) = repos(event("full", 5, capacity = 2, booked = 2))
+        val reference = (bookings.joinWaitlist("full") as BookingResult.Waitlisted).booking.reference
+        bookings.offerNextPlace("full")
+        bookings.leaveWaitlist(reference)
+        assertEquals(BookingStatus.CANCELLED, bookings.bookings().first().single().status)
+        // The place that was held for this student goes back (nobody else is waiting)
+        assertEquals(1, events.event("full").first()!!.bookedCount)
+    }
 }

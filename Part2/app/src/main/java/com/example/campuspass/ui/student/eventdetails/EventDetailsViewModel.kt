@@ -29,6 +29,11 @@ sealed interface BookingButtonState {
     /** [canCancel] is false within 2 days of the event (story S-04). */
     data class Booked(val reference: String, val canCancel: Boolean) : BookingButtonState
     data object Full : BookingButtonState
+    /** Event is full but the student can queue for a place (story S-04). */
+    data object JoinWaitlist : BookingButtonState
+    data class Waitlisted(val reference: String, val position: Int?) : BookingButtonState
+    /** A place became free and is held for the student. */
+    data class Offered(val reference: String) : BookingButtonState
     data object Started : BookingButtonState
     /** Overlaps an event the student already booked. */
     data class Clash(val existing: Event) : BookingButtonState
@@ -99,11 +104,19 @@ class EventDetailsViewModel(
                 EventDetailsUiState(isLoading = false, notFound = true)
             } else {
                 val active = allBookings.filter { it.status == BookingStatus.BOOKED }
-                val myBooking = active.firstOrNull { it.eventId == event.id }
+                val myEntry = allBookings.lastOrNull { it.eventId == event.id && it.status in OPEN_STATUSES }
                 val bookedEvents = allEvents.filter { e -> active.any { it.eventId == e.id } }
                 val button = when {
-                    myBooking != null -> BookingButtonState.Booked(myBooking.reference, BookingRules.canCancel(event, now()))
+                    myEntry?.status == BookingStatus.BOOKED ->
+                        BookingButtonState.Booked(myEntry.reference, BookingRules.canCancel(event, now()))
+                    myEntry?.status == BookingStatus.WAITLISTED ->
+                        BookingButtonState.Waitlisted(myEntry.reference, myEntry.waitlistPosition)
+                    myEntry?.status == BookingStatus.OFFERED -> BookingButtonState.Offered(myEntry.reference)
                     inProgress -> BookingButtonState.InProgress
+                    event.isFull -> when (val blocked = BookingRules.checkWaitlist(event, bookedEvents, now())) {
+                        null -> BookingButtonState.JoinWaitlist
+                        else -> buttonFor(blocked)
+                    }
                     else -> buttonFor(BookingRules.check(event, bookedEvents, now()))
                 }
                 EventDetailsUiState(
@@ -130,6 +143,29 @@ class EventDetailsViewModel(
         }
     }
 
+    fun onJoinWaitlist() = runBookingAction { bookings.joinWaitlist(eventId) }
+
+    fun onLeaveWaitlist(reference: String) {
+        viewModelScope.launch { bookings.leaveWaitlist(reference) }
+    }
+
+    fun onAcceptOffer(reference: String) = runBookingAction { bookings.acceptOffer(reference) }
+
+    /** Runs a booking-type action and reacts to the result the same way as booking. */
+    private fun runBookingAction(action: suspend () -> BookingResult) {
+        if (bookingInProgress.value) return
+        viewModelScope.launch {
+            bookingInProgress.value = true
+            val result = action()
+            bookingInProgress.value = false
+            when (result) {
+                is BookingResult.Success -> _confirmedReference.value = result.booking.reference
+                is BookingResult.Clash -> clashDialogOpen.value = true
+                else -> Unit
+            }
+        }
+    }
+
     /** The grey "time clash" button was tapped: explain the clash again. */
     fun onClashButtonClick() { clashDialogOpen.value = true }
 
@@ -145,6 +181,9 @@ class EventDetailsViewModel(
     companion object {
         const val ARG_EVENT_ID = "eventId"
         const val ARG_COURSE = "course"
+
+        /** Entries that still involve the student: booked, queued or offered a place. */
+        private val OPEN_STATUSES = setOf(BookingStatus.BOOKED, BookingStatus.WAITLISTED, BookingStatus.OFFERED)
 
         /** Builds the ViewModel with the navigation arguments (event id and optional course). */
         val Factory = viewModelFactory {

@@ -70,17 +70,26 @@ class MyBookingsViewModel(
                 .mapNotNull { b -> events.firstOrNull { it.id == b.eventId }?.let { b to it } }
 
             val upcoming = pairs
-                .filter { (b, e) -> b.status == BookingStatus.BOOKED && e.end.isAfter(now) }
+                .filter { (b, e) -> b.status in UPCOMING_STATUSES && e.end.isAfter(now) }
                 .sortedBy { (_, e) -> e.start }
-                .map { (b, e) -> card(b, e, "Booked") }
+                .map { (b, e) ->
+                    val status = when (b.status) {
+                        BookingStatus.WAITLISTED -> "Waitlisted" + (b.waitlistPosition?.let { " (position $it)" } ?: "")
+                        BookingStatus.OFFERED -> "Place offered, open to accept"
+                        else -> "Booked"
+                    }
+                    card(b, e, status)
+                }
 
             val past = pairs
-                .filter { (b, e) -> b.status == BookingStatus.ATTENDED || !e.end.isAfter(now) }
+                .filter { (b, e) -> b.status == BookingStatus.ATTENDED || (b.status == BookingStatus.BOOKED && !e.end.isAfter(now)) }
                 .sortedByDescending { (_, e) -> e.start }
                 .map { (b, e) -> card(b, e, if (b.status == BookingStatus.ATTENDED) "Attended" else "Missed") }
 
             return upcoming to past
         }
+
+        private val UPCOMING_STATUSES = setOf(BookingStatus.BOOKED, BookingStatus.WAITLISTED, BookingStatus.OFFERED)
 
         private fun card(booking: Booking, event: Event, status: String) = BookingCardUi(
             reference = booking.reference,

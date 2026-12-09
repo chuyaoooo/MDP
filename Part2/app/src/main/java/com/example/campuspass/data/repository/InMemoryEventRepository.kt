@@ -21,6 +21,13 @@ class InMemoryEventRepository(initial: List<Event> = SampleData.allEvents) : Eve
     /** Current snapshot, used by the booking repository to apply its rules. */
     fun snapshot(): List<Event> = state.value
 
+    /** Adjusts how many students are on the waitlist. */
+    fun changeWaitlistCount(eventId: String, delta: Int) {
+        state.update { list ->
+            list.map { if (it.id == eventId) it.copy(waitlistCount = (it.waitlistCount + delta).coerceAtLeast(0)) else it }
+        }
+    }
+
     /** Adjusts how many places are taken, e.g. +1 on booking and -1 on cancelling. */
     fun changeBookedCount(eventId: String, delta: Int) {
         state.update { list ->

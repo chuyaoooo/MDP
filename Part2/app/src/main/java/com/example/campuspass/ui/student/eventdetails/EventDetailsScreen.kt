@@ -66,6 +66,11 @@ fun EventDetailsRoute(
         onBack = onBack,
         onBookClick = viewModel::onBookClick,
         onCancelBooking = viewModel::onCancelBooking,
+        waitlistActions = WaitlistActions(
+            onJoin = viewModel::onJoinWaitlist,
+            onLeave = viewModel::onLeaveWaitlist,
+            onAccept = viewModel::onAcceptOffer
+        ),
         onClashButtonClick = viewModel::onClashButtonClick,
         onDismissClash = viewModel::onDismissClash,
         onViewExistingBooking = { eventId ->
@@ -82,6 +87,7 @@ fun EventDetailsScreen(
     onBack: () -> Unit,
     onBookClick: () -> Unit,
     onCancelBooking: (String) -> Unit,
+    waitlistActions: WaitlistActions = WaitlistActions(),
     onClashButtonClick: () -> Unit = {},
     onDismissClash: () -> Unit = {},
     onViewExistingBooking: (String) -> Unit = {}
@@ -146,7 +152,8 @@ fun EventDetailsScreen(
                     button = state.button,
                     onBookClick = onBookClick,
                     onCancelBooking = onCancelBooking,
-                    onClashButtonClick = onClashButtonClick
+                    onClashButtonClick = onClashButtonClick,
+                    waitlist = waitlistActions
                 )
             }
         }
@@ -196,7 +203,8 @@ private fun BookingAction(
     button: BookingButtonState,
     onBookClick: () -> Unit,
     onCancelBooking: (String) -> Unit,
-    onClashButtonClick: () -> Unit
+    onClashButtonClick: () -> Unit,
+    waitlist: WaitlistActions
 ) {
     when (button) {
         BookingButtonState.Available -> PrimaryButton(text = "Book event", onClick = onBookClick)
@@ -217,10 +225,45 @@ private fun BookingAction(
             }
         }
         BookingButtonState.Full -> UnavailableButton("Booking unavailable: event full")
+        BookingButtonState.JoinWaitlist -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                "This event is full. Join the waitlist and you'll be offered a place if one opens.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            PrimaryButton(text = "Join waitlist", onClick = waitlist.onJoin)
+        }
+        is BookingButtonState.Waitlisted -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = "You're on the waitlist" + (button.position?.let { " · position $it" } ?: ""),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                "We'll notify you if a place opens. ${button.reference}",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+            SecondaryButton(text = "Leave waitlist", onClick = { waitlist.onLeave(button.reference) })
+        }
+        is BookingButtonState.Offered -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("A place is free for you", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Someone cancelled and the place is held for you. Accept it to confirm your booking.",
+                style = MaterialTheme.typography.bodySmall
+            )
+            PrimaryButton(text = "Accept place", onClick = { waitlist.onAccept(button.reference) })
+            SecondaryButton(text = "Decline", onClick = { waitlist.onLeave(button.reference) })
+        }
         BookingButtonState.Started -> UnavailableButton("Booking closed: event has started")
         is BookingButtonState.Clash -> UnavailableButton("Booking unavailable: time clash", onClick = onClashButtonClick)
     }
 }
+
+/** Waitlist buttons, grouped to keep the parameter lists short. */
+data class WaitlistActions(
+    val onJoin: () -> Unit = {},
+    val onLeave: (String) -> Unit = {},
+    val onAccept: (String) -> Unit = {}
+)
 
 /** Grey, inactive button used when booking is not possible (Figma 08 style). */
 @Composable
