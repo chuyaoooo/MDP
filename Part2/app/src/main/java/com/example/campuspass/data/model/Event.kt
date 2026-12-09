@@ -53,7 +53,9 @@ data class Event(
     val submittedAt: java.time.LocalDateTime? = null,
     val submittedBy: String? = null,
     /** s-CPD office member reviewing the request. */
-    val approverName: String? = null
+    val approverName: String? = null,
+    /** When the office approved it (club Figma 05). */
+    val approvedAt: java.time.LocalDateTime? = null
 ) {
     val placesLeft: Int get() = (capacity - bookedCount).coerceAtLeast(0)
     val isFull: Boolean get() = placesLeft == 0

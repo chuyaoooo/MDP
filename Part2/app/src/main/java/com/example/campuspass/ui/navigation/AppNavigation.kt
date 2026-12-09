@@ -24,6 +24,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.campuspass.data.AppContainer
 import com.example.campuspass.data.model.Role
+import com.example.campuspass.ui.club.approved.ApprovedEventRoute
+import com.example.campuspass.ui.club.approved.ApprovedEventViewModel
 import com.example.campuspass.ui.club.create.CreateEventRoute
 import com.example.campuspass.ui.club.create.CreateEventViewModel
 import com.example.campuspass.ui.club.dashboard.ClubDashboardRoute
@@ -64,11 +66,15 @@ object Routes {
     fun clubTabFor(route: String?): String? = when {
         route == null -> null
         route.startsWith("club/event") || route.startsWith("club/create") || route.startsWith("club/submission") -> CLUB_HOME
+        route.startsWith("club/live") -> CLUB_ATTENDANCE
         else -> route
     }
     const val CLUB_CREATE = "club/create?${CreateEventViewModel.ARG_FROM}={${CreateEventViewModel.ARG_FROM}}"
 
-    const val CLUB_EVENT = "club/event/{${ClubEventViewModel.ARG_EVENT_ID}}"
+    const val CLUB_EVENT = "club/event/{${ApprovedEventViewModel.ARG_EVENT_ID}}"
+    /** Roster and attendance console for one event (club Figma 06). */
+    const val CLUB_LIVE = "club/live/{${ClubEventViewModel.ARG_EVENT_ID}}"
+    fun clubLive(eventId: String): String = "club/live/$eventId"
     const val CLUB_SUBMISSION = "club/submission/{${SubmissionDetailsViewModel.ARG_EVENT_ID}}"
     fun clubSubmission(eventId: String): String = "club/submission/$eventId"
     fun clubEvent(eventId: String): String = "club/event/$eventId"
@@ -211,6 +217,13 @@ fun ClubShell(onLoggedOut: () -> Unit) {
             }
             composable(
                 route = Routes.CLUB_EVENT,
+                arguments = listOf(navArgument(ApprovedEventViewModel.ARG_EVENT_ID) { type = NavType.StringType })
+            ) { entry ->
+                val eventId = entry.arguments?.getString(ApprovedEventViewModel.ARG_EVENT_ID).orEmpty()
+                ApprovedEventRoute(onViewAttendance = { navController.navigate(Routes.clubLive(eventId)) })
+            }
+            composable(
+                route = Routes.CLUB_LIVE,
                 arguments = listOf(navArgument(ClubEventViewModel.ARG_EVENT_ID) { type = NavType.StringType })
             ) {
                 ClubEventRoute(onBack = { navController.popBackStack() })

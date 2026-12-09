@@ -61,7 +61,10 @@ object SampleData {
     /** Each demo event gets its own check-in secret and is linked to the club that organises it. */
     private fun withSecret(event: Event) = event.copy(
         checkInSecret = "demo-secret-${event.id}",
-        clubId = clubs.firstOrNull { it.name == event.organiser }?.id ?: ""
+        clubId = clubs.firstOrNull { it.name == event.organiser }?.id ?: "",
+        // Approved demo events were approved by Dr Lim a few days before they start
+        approverName = event.approverName ?: if (event.status == EventStatus.APPROVED) "Dr Lim" else null,
+        approvedAt = event.approvedAt ?: if (event.status == EventStatus.APPROVED) event.start.minusDays(5).withHour(10).withMinute(15) else null
     )
 
     /** Starts 30 minutes ago and runs for 2 hours, so the QR check-in can be tried at any time. */
