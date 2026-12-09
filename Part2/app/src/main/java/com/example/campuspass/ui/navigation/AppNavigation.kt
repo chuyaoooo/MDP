@@ -20,9 +20,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.campuspass.data.AppContainer
 import com.example.campuspass.data.model.Role
+import com.example.campuspass.ui.club.create.CreateEventRoute
+import com.example.campuspass.ui.club.create.CreateEventViewModel
 import com.example.campuspass.ui.club.dashboard.ClubDashboardRoute
 import com.example.campuspass.ui.components.BottomBarItem
-import com.example.campuspass.ui.components.PlaceholderScreen
 import com.example.campuspass.ui.components.CampusBottomBar
 import com.example.campuspass.ui.login.LoginRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedRoute
@@ -45,7 +46,11 @@ object Routes {
 
     // Club screens
     const val CLUB_HOME = "club/home"
-    const val CLUB_CREATE = "club/create"
+    const val CLUB_CREATE = "club/create?${CreateEventViewModel.ARG_FROM}={${CreateEventViewModel.ARG_FROM}}"
+
+    /** Create a new event, optionally pre-filled from a rejected one. */
+    fun clubCreate(fromEventId: String? = null): String =
+        "club/create" + (fromEventId?.let { "?${CreateEventViewModel.ARG_FROM}=$it" } ?: "")
 
     // Student bottom bar tabs
     const val HOME = "home"
@@ -131,12 +136,26 @@ fun ClubShell(onLoggedOut: () -> Unit) {
         ) {
             composable(Routes.CLUB_HOME) {
                 ClubDashboardRoute(
-                    onCreateEvent = { navController.navigate(Routes.CLUB_CREATE) },
+                    onCreateEvent = { navController.navigate(Routes.clubCreate()) },
                     onOpenEvent = { /* TODO: club event details and attendance (next screen) */ },
+                    onResubmit = { eventId -> navController.navigate(Routes.clubCreate(eventId)) },
                     onLoggedOut = onLoggedOut
                 )
             }
-            composable(Routes.CLUB_CREATE) { PlaceholderScreen("Create event") }
+            composable(
+                route = Routes.CLUB_CREATE,
+                arguments = listOf(navArgument(CreateEventViewModel.ARG_FROM) {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                })
+            ) {
+                CreateEventRoute(
+                    onBack = { navController.popBackStack() },
+                    // Back to the dashboard, where the new request shows as "Pending approval"
+                    onSubmitted = { navController.popBackStack(Routes.CLUB_HOME, inclusive = false) }
+                )
+            }
         }
     }
 }

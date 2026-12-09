@@ -38,6 +38,7 @@ import com.example.campuspass.ui.theme.White
 fun ClubDashboardRoute(
     onCreateEvent: () -> Unit,
     onOpenEvent: (String) -> Unit,
+    onResubmit: (String) -> Unit,
     onLoggedOut: () -> Unit,
     viewModel: ClubDashboardViewModel = viewModel()
 ) {
@@ -46,6 +47,7 @@ fun ClubDashboardRoute(
         state = state,
         onCreateEvent = onCreateEvent,
         onOpenEvent = onOpenEvent,
+        onResubmit = onResubmit,
         onLogout = {
             viewModel.onLogout()
             onLoggedOut()
@@ -59,7 +61,8 @@ fun ClubDashboardScreen(
     state: ClubDashboardUiState,
     onCreateEvent: () -> Unit,
     onOpenEvent: (String) -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onResubmit: (String) -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().background(White)) {
         CampusAppBar(title = "Club dashboard", actionLabel = "Log out", onAction = onLogout)
@@ -98,7 +101,7 @@ fun ClubDashboardScreen(
             }
 
             items(state.events, key = { it.id }) { event ->
-                ClubEventCard(event, onOpen = { onOpenEvent(event.id) }, onResubmit = onCreateEvent)
+                ClubEventCard(event, onOpen = { onOpenEvent(event.id) }, onResubmit = { onResubmit(event.id) })
             }
         }
     }

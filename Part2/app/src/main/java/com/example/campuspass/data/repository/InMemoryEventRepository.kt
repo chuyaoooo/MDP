@@ -1,7 +1,10 @@
 package com.example.campuspass.data.repository
 
 import com.example.campuspass.data.model.Event
+import com.example.campuspass.data.model.EventDraft
 import com.example.campuspass.data.model.EventStatus
+import java.time.LocalDateTime
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -19,6 +22,29 @@ class InMemoryEventRepository(initial: List<Event> = SampleData.allEvents) : Eve
 
     override fun clubEvents(clubId: String): Flow<List<Event>> =
         state.map { list -> list.filter { it.clubId == clubId }.sortedByDescending { it.start } }
+
+    override suspend fun submitRequest(draft: EventDraft, clubId: String, organiser: String): Event {
+        val date = requireNotNull(draft.date)
+        val event = Event(
+            id = "evt-" + UUID.randomUUID().toString().take(8),
+            title = draft.title.trim(),
+            category = draft.category,
+            start = LocalDateTime.of(date, requireNotNull(draft.startTime)),
+            end = LocalDateTime.of(date, requireNotNull(draft.endTime)),
+            cpdPoints = draft.points.trim().toInt(),
+            capacity = draft.capacity.trim().toInt(),
+            bookedCount = 0,
+            location = draft.location.trim(),
+            organiser = organiser,
+            description = draft.description.trim(),
+            eligibleCourses = draft.eligibleCourses.toList(),
+            checkInSecret = UUID.randomUUID().toString(),
+            clubId = clubId,
+            status = EventStatus.PENDING
+        )
+        state.update { it + event }
+        return event
+    }
 
     override fun event(id: String): Flow<Event?> = state.map { list -> list.firstOrNull { it.id == id } }
 

@@ -1,6 +1,7 @@
 package com.example.campuspass.data.repository
 
 import com.example.campuspass.data.model.Event
+import com.example.campuspass.data.model.EventDraft
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -14,6 +15,12 @@ interface EventRepository {
 
     /** Every event a club has created, whatever its status (club dashboard). */
     fun clubEvents(clubId: String): Flow<List<Event>>
+
+    /**
+     * Sends a club's request to the s-CPD office. The event starts as PENDING and only
+     * appears to students once the office approves it (R1).
+     */
+    suspend fun submitRequest(draft: EventDraft, clubId: String, organiser: String): Event
 
     /** A single event, or null if it does not exist. */
     fun event(id: String): Flow<Event?>
