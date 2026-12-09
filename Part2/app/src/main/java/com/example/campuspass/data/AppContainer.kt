@@ -9,6 +9,8 @@ import com.example.campuspass.data.repository.EventRepository
 import com.example.campuspass.data.repository.InMemoryBookingRepository
 import com.example.campuspass.data.repository.InMemoryEventRepository
 import com.example.campuspass.data.repository.InMemoryStudentRepository
+import com.example.campuspass.data.repository.LeaderboardRepository
+import com.example.campuspass.data.repository.SampleLeaderboardRepository
 import com.example.campuspass.data.repository.ReminderSettingsRepository
 import com.example.campuspass.data.repository.SharedPrefsReminderSettingsRepository
 import com.example.campuspass.data.repository.StudentRepository
@@ -33,6 +35,7 @@ object AppContainer {
     val eventRepository: EventRepository get() = inMemoryEvents
     val bookingRepository: BookingRepository get() = inMemoryBookings
     val reminderSettingsRepository: ReminderSettingsRepository by lazy { SharedPrefsReminderSettingsRepository(appContext) }
+    val leaderboardRepository: LeaderboardRepository by lazy { SampleLeaderboardRepository(appContext) }
     val studentRepository: StudentRepository by lazy { InMemoryStudentRepository() }
     val attendanceRepository: AttendanceRepository by lazy { InMemoryAttendanceRepository(inMemoryEvents, inMemoryBookings) }
 }

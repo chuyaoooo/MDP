@@ -30,6 +30,21 @@ object SampleData {
         academicYear = "2026–27"
     )
 
+    /** Demo classmates on the same course and batch, for the leaderboard (credited points only). */
+    val classmates: List<Classmate> = listOf(
+        Classmate("s1", "Priya Shah", 65),
+        Classmate("s2", "Aisha Rahman", 55),
+        Classmate("s3", "Daniel Lee", 50),
+        Classmate("s4", "Wei Jie Lim", 45),
+        Classmate("s5", "Sofia Tan", 40),
+        Classmate("s6", "Jamie Wong", 30),
+        Classmate("s7", "Hannah Ong", 25),
+        Classmate("s8", "Sam Taylor", 20),
+        Classmate("s9", "Omar Farouk", 15),
+        Classmate("s10", "Mei Ling Chua", 10),
+        Classmate("s11", "Ravi Kumar", 5)
+    )
+
     /** Each demo event gets its own check-in secret. */
     private fun withSecret(event: Event) = event.copy(checkInSecret = "demo-secret-${event.id}")
 
