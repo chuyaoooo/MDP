@@ -206,7 +206,15 @@ private fun BookingAction(
                 text = "You're booked · ${button.reference}",
                 style = MaterialTheme.typography.titleSmall
             )
-            SecondaryButton(text = "Cancel booking", onClick = { onCancelBooking(button.reference) })
+            if (button.canCancel) {
+                SecondaryButton(text = "Cancel booking", onClick = { onCancelBooking(button.reference) })
+            } else {
+                Text(
+                    text = "Cancellation is closed. Bookings can only be cancelled at least 2 days before the event.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
         }
         BookingButtonState.Full -> UnavailableButton("Booking unavailable: event full")
         BookingButtonState.Started -> UnavailableButton("Booking closed: event has started")

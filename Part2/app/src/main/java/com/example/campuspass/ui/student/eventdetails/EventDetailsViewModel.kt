@@ -26,7 +26,8 @@ import java.time.LocalDateTime
 sealed interface BookingButtonState {
     data object Available : BookingButtonState
     data object InProgress : BookingButtonState
-    data class Booked(val reference: String) : BookingButtonState
+    /** [canCancel] is false within 2 days of the event (story S-04). */
+    data class Booked(val reference: String, val canCancel: Boolean) : BookingButtonState
     data object Full : BookingButtonState
     data object Started : BookingButtonState
     /** Overlaps an event the student already booked. */
@@ -101,7 +102,7 @@ class EventDetailsViewModel(
                 val myBooking = active.firstOrNull { it.eventId == event.id }
                 val bookedEvents = allEvents.filter { e -> active.any { it.eventId == e.id } }
                 val button = when {
-                    myBooking != null -> BookingButtonState.Booked(myBooking.reference)
+                    myBooking != null -> BookingButtonState.Booked(myBooking.reference, BookingRules.canCancel(event, now()))
                     inProgress -> BookingButtonState.InProgress
                     else -> buttonFor(BookingRules.check(event, bookedEvents, now()))
                 }

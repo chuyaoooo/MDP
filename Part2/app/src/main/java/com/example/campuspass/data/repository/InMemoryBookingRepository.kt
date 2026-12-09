@@ -4,6 +4,7 @@ import com.example.campuspass.data.model.Booking
 import com.example.campuspass.data.model.BookingResult
 import com.example.campuspass.data.model.BookingRules
 import com.example.campuspass.data.model.BookingStatus
+import com.example.campuspass.data.model.CancelResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -53,9 +54,13 @@ class InMemoryBookingRepository(
         return BookingResult.Success(booking)
     }
 
-    override suspend fun cancel(reference: String) {
-        val booking = state.value.firstOrNull { it.reference == reference && it.status == BookingStatus.BOOKED } ?: return
+    override suspend fun cancel(reference: String): CancelResult {
+        val booking = state.value.firstOrNull { it.reference == reference && it.status == BookingStatus.BOOKED }
+            ?: return CancelResult.NotFound
+        val event = events.snapshot().firstOrNull { it.id == booking.eventId } ?: return CancelResult.NotFound
+        if (!BookingRules.canCancel(event, now())) return CancelResult.TooLate
         state.update { list -> list.map { if (it.reference == reference) it.copy(status = BookingStatus.CANCELLED) else it } }
         events.changeBookedCount(booking.eventId, -1)
+        return CancelResult.Cancelled
     }
 }

@@ -13,11 +13,26 @@ sealed interface BookingResult {
     data object NotFound : BookingResult
 }
 
+/** Outcome of trying to cancel a booking. */
+sealed interface CancelResult {
+    data object Cancelled : CancelResult
+    /** Less than [BookingRules.CANCEL_DEADLINE_DAYS] days before the event (story S-04). */
+    data object TooLate : CancelResult
+    data object NotFound : CancelResult
+}
+
 /**
  * Booking rules from the Part 1 design, kept free of Android code so they can be unit tested.
  * Any backend (in-memory now, Firebase later) applies the same rules.
  */
 object BookingRules {
+
+    /** Bookings can only be cancelled at least this many days before the event starts (story S-04). */
+    const val CANCEL_DEADLINE_DAYS = 2L
+
+    /** True while the event is still at least 2 days away. */
+    fun canCancel(event: Event, now: LocalDateTime): Boolean =
+        !event.start.isBefore(now.plusDays(CANCEL_DEADLINE_DAYS))
 
     /** Two events overlap when each one starts before the other ends. Back-to-back events do not clash. */
     fun overlaps(a: Event, b: Event): Boolean = a.start.isBefore(b.end) && b.start.isBefore(a.end)

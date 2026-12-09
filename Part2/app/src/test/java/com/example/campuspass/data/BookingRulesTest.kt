@@ -66,6 +66,13 @@ class BookingRulesTest {
     }
 
     @Test
+    fun cancelling_isAllowedUntilTwoDaysBefore() {
+        assertTrue(BookingRules.canCancel(workshop, workshop.start.minusDays(2)))
+        assertFalse(BookingRules.canCancel(workshop, workshop.start.minusDays(2).plusMinutes(1)))
+        assertFalse(BookingRules.canCancel(workshop, workshop.start.minusHours(5)))
+    }
+
+    @Test
     fun freeEvent_withNoClash_isAllowed() {
         assertNull(BookingRules.check(talk, listOf(workshop), now))
     }

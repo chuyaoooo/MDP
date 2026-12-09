@@ -2,6 +2,7 @@ package com.example.campuspass.data
 
 import com.example.campuspass.data.model.BookingResult
 import com.example.campuspass.data.model.BookingStatus
+import com.example.campuspass.data.model.CancelResult
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventCategory
 import com.example.campuspass.data.repository.InMemoryBookingRepository
@@ -40,9 +41,9 @@ class InMemoryBookingRepositoryTest {
 
     @Test
     fun cancelling_freesThePlace() = runBlocking {
-        val (events, bookings) = repos(event("a", 1))
+        val (events, bookings) = repos(event("a", 5))
         val reference = (bookings.book("a") as BookingResult.Success).booking.reference
-        bookings.cancel(reference)
+        assertEquals(CancelResult.Cancelled, bookings.cancel(reference))
         assertEquals(0, events.event("a").first()!!.bookedCount)
         assertEquals(BookingStatus.CANCELLED, bookings.bookings().first().single().status)
     }
@@ -61,6 +62,15 @@ class InMemoryBookingRepositoryTest {
         val (_, bookings) = repos(first, second)
         bookings.book("first")
         assertEquals(BookingResult.Clash(first.copy(bookedCount = 1)), bookings.book("second"))
+    }
+
+    @Test
+    fun cancellingWithinTwoDays_isRefused_andKeepsThePlace() = runBlocking {
+        val (events, bookings) = repos(event("a", 1))
+        val reference = (bookings.book("a") as BookingResult.Success).booking.reference
+        assertEquals(CancelResult.TooLate, bookings.cancel(reference))
+        assertEquals(1, events.event("a").first()!!.bookedCount)
+        assertEquals(BookingStatus.BOOKED, bookings.bookings().first().single().status)
     }
 
     @Test
