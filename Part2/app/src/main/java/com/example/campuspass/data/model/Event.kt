@@ -6,7 +6,8 @@ import java.time.LocalDateTime
 enum class EventCategory(val label: String) {
     CAREERS("Careers"),
     SKILLS("Skills"),
-    COMMUNITY("Community")
+    COMMUNITY("Community"),
+    CREATIVE("Creative arts")
 }
 
 /** Where an event is in the approval workflow (R1, stories C-03 and A-01). */

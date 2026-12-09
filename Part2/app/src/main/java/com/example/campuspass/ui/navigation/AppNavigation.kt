@@ -208,11 +208,8 @@ fun ClubShell(onLoggedOut: () -> Unit) {
                     defaultValue = null
                 })
             ) {
-                CreateEventRoute(
-                    onBack = { navController.popBackStack() },
-                    // Back to the dashboard, where the new request shows as "Pending approval"
-                    onSubmitted = { navController.popBackStack(Routes.CLUB_HOME, inclusive = false) }
-                )
+                // Back to the dashboard, where the event shows as "Pending approval" or "Draft"
+                CreateEventRoute(onDone = { navController.popBackStack(Routes.CLUB_HOME, inclusive = false) })
             }
             // Restyled to the club Figma in the next screens (06 Live attendance, 09 Club access)
             composable(Routes.CLUB_ATTENDANCE) { PlaceholderScreen("Attendance") }

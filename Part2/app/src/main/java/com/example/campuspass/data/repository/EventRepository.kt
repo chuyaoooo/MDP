@@ -21,7 +21,14 @@ interface EventRepository {
      * Sends a club's request to the s-CPD office. The event starts as PENDING and only
      * appears to students once the office approves it (R1).
      */
-    suspend fun submitRequest(draft: EventDraft, clubId: String, organiser: String): Event
+    suspend fun submitRequest(draft: EventDraft, clubId: String, organiser: String): Event =
+        saveRequest(draft, clubId, organiser, submit = true, draftId = null)
+
+    /**
+     * Saves a club's event. With [submit] false it stays a DRAFT only the club can see; with
+     * [submit] true it becomes PENDING for the s-CPD office. [draftId] updates an existing draft.
+     */
+    suspend fun saveRequest(draft: EventDraft, clubId: String, organiser: String, submit: Boolean, draftId: String?): Event
 
     /** Club opens or closes check-in for one of its events (story C-05). */
     suspend fun setAttendance(eventId: String, state: AttendanceState)

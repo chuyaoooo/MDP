@@ -59,4 +59,23 @@ class EventDraftRulesTest {
         assertEquals(listOf(event.id), repo.clubEvents("careers").first().map { it.id })
         assertTrue(repo.approvedEvents().first().isEmpty())
     }
+
+    @Test
+    fun draft_canBeSavedWithJustATitle_andStaysHidden() = runBlocking {
+        val repo = InMemoryEventRepository(emptyList())
+        assertNull(EventDraftRules.validateForSave(EventDraft(title = "Editing Clinic")))
+        val draft = repo.saveRequest(EventDraft(title = "Editing Clinic"), "careers", "Careers Service", submit = false, draftId = null)
+        assertEquals(EventStatus.DRAFT, draft.status)
+        assertTrue(repo.approvedEvents().first().isEmpty())
+    }
+
+    @Test
+    fun submittingADraft_updatesTheSameEvent() = runBlocking {
+        val repo = InMemoryEventRepository(emptyList())
+        val draft = repo.saveRequest(EventDraft(title = "Editing Clinic"), "careers", "Careers Service", submit = false, draftId = null)
+        val submitted = repo.saveRequest(valid, "careers", "Careers Service", submit = true, draftId = draft.id)
+        assertEquals(draft.id, submitted.id)
+        assertEquals(EventStatus.PENDING, submitted.status)
+        assertEquals(1, repo.clubEvents("careers").first().size)
+    }
 }

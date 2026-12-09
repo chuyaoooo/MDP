@@ -29,7 +29,9 @@ data class ClubEventCardUi(
     /** "Approved · Published · Locked" */
     val statusLine: String,
     /** Shown for rejected events, with a way to submit a new request (story C-03). */
-    val rejectionReason: String?
+    val rejectionReason: String?,
+    /** Drafts open in the form so the club can finish them. */
+    val isDraft: Boolean = false
 )
 
 data class ClubDashboardUiState(
@@ -87,10 +89,11 @@ class ClubDashboardViewModel(
          * Short reference like "PH-027": the first two letters of the club's name, the last digit
          * of the month and the day, as in the Figma examples (Photography Club, 27 Oct → PH-027).
          */
-        fun eventCode(event: Event, clubName: String): String {
+        fun eventCode(event: Event, clubName: String): String = eventCode(event.start.toLocalDate(), clubName)
+
+        fun eventCode(date: java.time.LocalDate, clubName: String): String {
             val initials = clubName.filter { it.isLetter() }.take(2).uppercase().ifEmpty { "EV" }
-            val month = event.start.monthValue % 10
-            return "$initials-$month${"%02d".format(event.start.dayOfMonth)}"
+            return "$initials-${date.monthValue % 10}${"%02d".format(date.dayOfMonth)}"
         }
 
         fun toCard(event: Event, clubName: String, now: LocalDateTime) = ClubEventCardUi(
@@ -98,7 +101,8 @@ class ClubDashboardViewModel(
             title = event.title,
             dateLine = "${event.start.format(dayMonth)} · ${EventFormat.timeRange(event)} · ${eventCode(event, clubName)}",
             statusLine = statusLine(event, now),
-            rejectionReason = if (event.status == EventStatus.REJECTED) event.rejectionReason ?: "No reason given" else null
+            rejectionReason = if (event.status == EventStatus.REJECTED) event.rejectionReason ?: "No reason given" else null,
+            isDraft = event.status == EventStatus.DRAFT
         )
     }
 }

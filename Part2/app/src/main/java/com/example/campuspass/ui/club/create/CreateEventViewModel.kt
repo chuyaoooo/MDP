@@ -10,9 +10,11 @@ import com.example.campuspass.data.AppContainer
 import com.example.campuspass.data.model.EventCategory
 import com.example.campuspass.data.model.EventDraft
 import com.example.campuspass.data.model.EventDraftRules
+import com.example.campuspass.data.model.EventStatus
 import com.example.campuspass.data.repository.AuthRepository
 import com.example.campuspass.data.repository.ClubRepository
 import com.example.campuspass.data.repository.EventRepository
+import com.example.campuspass.ui.club.dashboard.ClubDashboardViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,15 +27,27 @@ import java.time.LocalTime
 
 data class CreateEventUiState(
     val draft: EventDraft = EventDraft(),
+    val clubName: String = "",
     val error: String? = null,
-    val isSubmitting: Boolean = false,
-    /** True once the request was sent, so the screen can go back to the dashboard. */
-    val submitted: Boolean = false,
+    val isSaving: Boolean = false,
+    /** True once the event was saved or submitted, so the screen can go back to the dashboard. */
+    val done: Boolean = false,
+    /** Id of the draft being edited, if the club opened an existing draft. */
+    val draftId: String? = null,
     /** Set when the form was filled from a rejected request (story C-03). */
-    val resubmittingTitle: String? = null
-)
+    val resubmittingTitle: String? = null,
+    val showMoreDetails: Boolean = false,
+    val isCategoryPickerOpen: Boolean = false
+) {
+    /** "Photography Club · PH-027 · Draft" (club Figma 03) */
+    val headerLine: String
+        get() {
+            val code = draft.date?.let { ClubDashboardViewModel.eventCode(it, clubName) } ?: "New event"
+            return "$clubName · $code · Draft"
+        }
+}
 
-/** Form for requesting s-CPD points for a new event (story C-02). */
+/** Form for creating an event and requesting s-CPD points (story C-02). Club Figma "03 Create event". */
 class CreateEventViewModel(
     savedStateHandle: SavedStateHandle,
     private val events: EventRepository = AppContainer.eventRepository,
@@ -46,20 +60,31 @@ class CreateEventViewModel(
     val uiState: StateFlow<CreateEventUiState> = _uiState.asStateFlow()
 
     init {
-        // "Submit a new request" on a rejected event opens this form already filled in
+        viewModelScope.launch {
+            val clubId = auth.currentAccount().first()?.clubId
+            val name = clubId?.let { clubs.club(it).first()?.name } ?: "Your club"
+            _uiState.update { it.copy(clubName = name) }
+        }
+        // Opened from a draft (continue editing) or a rejected request (start a new one from it)
         savedStateHandle.get<String>(ARG_FROM)?.let { fromId ->
             viewModelScope.launch {
                 val old = events.event(fromId).first() ?: return@launch
+                val isDraft = old.status == EventStatus.DRAFT
                 _uiState.update {
                     it.copy(
-                        resubmittingTitle = old.title,
+                        draftId = if (isDraft) old.id else null,
+                        resubmittingTitle = if (isDraft) null else old.title,
+                        showMoreDetails = old.description.isNotBlank() || old.eligibleCourses.isNotEmpty(),
                         draft = EventDraft(
                             title = old.title,
                             description = old.description,
                             category = old.category,
+                            date = if (isDraft) old.start.toLocalDate() else null,
+                            startTime = if (isDraft) old.start.toLocalTime() else null,
+                            endTime = if (isDraft) old.end.toLocalTime() else null,
                             location = old.location,
-                            capacity = old.capacity.toString(),
-                            points = old.cpdPoints.toString(),
+                            capacity = old.capacity.takeIf { c -> c > 0 }?.toString() ?: "",
+                            points = old.cpdPoints.takeIf { p -> p > 0 }?.toString() ?: "",
                             eligibleCourses = old.eligibleCourses.toSet()
                         )
                     )
@@ -72,10 +97,7 @@ class CreateEventViewModel(
 
     fun onTitleChange(v: String) = change { it.copy(title = v) }
     fun onDescriptionChange(v: String) = change { it.copy(description = v) }
-    fun onCategoryChange(v: EventCategory) = change { it.copy(category = v) }
-    fun onDateChange(v: LocalDate) = change { it.copy(date = v) }
-    fun onStartTimeChange(v: LocalTime) = change { it.copy(startTime = v) }
-    fun onEndTimeChange(v: LocalTime) = change { it.copy(endTime = v) }
+    fun onDateTimeChange(date: LocalDate, start: LocalTime, end: LocalTime) = change { it.copy(date = date, startTime = start, endTime = end) }
     fun onLocationChange(v: String) = change { it.copy(location = v) }
     fun onCapacityChange(v: String) = change { it.copy(capacity = v.filter(Char::isDigit).take(4)) }
     fun onPointsChange(v: String) = change { it.copy(points = v.filter(Char::isDigit).take(2)) }
@@ -83,23 +105,35 @@ class CreateEventViewModel(
         it.copy(eligibleCourses = if (course in it.eligibleCourses) it.eligibleCourses - course else it.eligibleCourses + course)
     }
 
-    fun onSubmit() {
-        val draft = _uiState.value.draft
-        EventDraftRules.validate(draft, now())?.let { problem ->
+    fun onOpenCategoryPicker() = _uiState.update { it.copy(isCategoryPickerOpen = true) }
+    fun onDismissCategoryPicker() = _uiState.update { it.copy(isCategoryPickerOpen = false) }
+    fun onCategoryChange(v: EventCategory) {
+        change { it.copy(category = v) }
+        _uiState.update { it.copy(isCategoryPickerOpen = false) }
+    }
+
+    fun onToggleMoreDetails() = _uiState.update { it.copy(showMoreDetails = !it.showMoreDetails) }
+
+    fun onSubmit() = save(submit = true)
+
+    fun onSaveDraft() = save(submit = false)
+
+    private fun save(submit: Boolean) {
+        val state = _uiState.value
+        val problem = if (submit) EventDraftRules.validate(state.draft, now()) else EventDraftRules.validateForSave(state.draft)
+        if (problem != null) {
             _uiState.update { it.copy(error = problem) }
             return
         }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true) }
-            val account = auth.currentAccount().first()
-            val clubId = account?.clubId
+            _uiState.update { it.copy(isSaving = true) }
+            val clubId = auth.currentAccount().first()?.clubId
             if (clubId == null) {
-                _uiState.update { it.copy(isSubmitting = false, error = "Only club accounts can create events.") }
+                _uiState.update { it.copy(isSaving = false, error = "Only club accounts can create events.") }
                 return@launch
             }
-            val clubName = clubs.club(clubId).first()?.name ?: "Club"
-            events.submitRequest(draft, clubId, clubName)
-            _uiState.update { it.copy(isSubmitting = false, submitted = true) }
+            events.saveRequest(state.draft, clubId, state.clubName, submit = submit, draftId = state.draftId)
+            _uiState.update { it.copy(isSaving = false, done = true) }
         }
     }
 

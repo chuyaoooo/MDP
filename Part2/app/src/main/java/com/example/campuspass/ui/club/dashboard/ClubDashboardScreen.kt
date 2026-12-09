@@ -69,7 +69,12 @@ fun ClubDashboardScreen(
             }
 
             items(state.events, key = { it.id }) { event ->
-                ClubEventCard(event, onOpen = { onOpenEvent(event.id) }, onResubmit = { onResubmit(event.id) })
+                // Drafts reopen in the form; other events open their details
+                ClubEventCard(
+                    event,
+                    onOpen = { if (event.isDraft) onResubmit(event.id) else onOpenEvent(event.id) },
+                    onResubmit = { onResubmit(event.id) }
+                )
             }
 
             item {

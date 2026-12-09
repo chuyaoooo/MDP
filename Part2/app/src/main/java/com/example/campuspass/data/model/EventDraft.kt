@@ -24,6 +24,13 @@ object EventDraftRules {
     const val MAX_CAPACITY = 1000
     const val MAX_POINTS = 50
 
+    /** A draft can be saved with just a title; everything else is checked on submission. */
+    fun validateForSave(draft: EventDraft): String? = when {
+        draft.title.isBlank() -> "Enter a title."
+        draft.title.trim().length < 3 -> "The title is too short."
+        else -> null
+    }
+
     /** Returns the first problem with the draft, or null when it can be submitted. */
     fun validate(draft: EventDraft, now: LocalDateTime): String? {
         val capacity = draft.capacity.toIntOrNull()
@@ -32,7 +39,6 @@ object EventDraftRules {
         return when {
             draft.title.isBlank() -> "Enter a title."
             draft.title.trim().length < 3 -> "The title is too short."
-            draft.description.isBlank() -> "Add a short description so students know what to expect."
             draft.date == null -> "Choose a date."
             draft.startTime == null || draft.endTime == null -> "Choose a start and end time."
             !draft.endTime.isAfter(draft.startTime) -> "The event must end after it starts."

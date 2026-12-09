@@ -24,26 +24,36 @@ class InMemoryEventRepository(initial: List<Event> = SampleData.allEvents) : Eve
     override fun clubEvents(clubId: String): Flow<List<Event>> =
         state.map { list -> list.filter { it.clubId == clubId }.sortedByDescending { it.start } }
 
-    override suspend fun submitRequest(draft: EventDraft, clubId: String, organiser: String): Event {
-        val date = requireNotNull(draft.date)
+    override suspend fun saveRequest(
+        draft: EventDraft,
+        clubId: String,
+        organiser: String,
+        submit: Boolean,
+        draftId: String?
+    ): Event {
+        // A draft may not have a date or numbers yet: use placeholders until it is submitted
+        val date = draft.date ?: java.time.LocalDate.now().plusDays(7)
+        val startTime = draft.startTime ?: java.time.LocalTime.of(14, 0)
+        val endTime = draft.endTime ?: startTime.plusHours(1)
+        val existing = draftId?.let { id -> state.value.firstOrNull { it.id == id && it.status == EventStatus.DRAFT } }
         val event = Event(
-            id = "evt-" + UUID.randomUUID().toString().take(8),
+            id = existing?.id ?: ("evt-" + UUID.randomUUID().toString().take(8)),
             title = draft.title.trim(),
             category = draft.category,
-            start = LocalDateTime.of(date, requireNotNull(draft.startTime)),
-            end = LocalDateTime.of(date, requireNotNull(draft.endTime)),
-            cpdPoints = draft.points.trim().toInt(),
-            capacity = draft.capacity.trim().toInt(),
+            start = LocalDateTime.of(date, startTime),
+            end = LocalDateTime.of(date, endTime),
+            cpdPoints = draft.points.trim().toIntOrNull() ?: 0,
+            capacity = draft.capacity.trim().toIntOrNull() ?: 0,
             bookedCount = 0,
             location = draft.location.trim(),
             organiser = organiser,
             description = draft.description.trim(),
             eligibleCourses = draft.eligibleCourses.toList(),
-            checkInSecret = UUID.randomUUID().toString(),
+            checkInSecret = existing?.checkInSecret ?: UUID.randomUUID().toString(),
             clubId = clubId,
-            status = EventStatus.PENDING
+            status = if (submit) EventStatus.PENDING else EventStatus.DRAFT
         )
-        state.update { it + event }
+        state.update { list -> if (existing != null) list.map { if (it.id == existing.id) event else it } else list + event }
         return event
     }
 
