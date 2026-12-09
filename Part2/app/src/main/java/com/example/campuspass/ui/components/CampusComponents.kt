@@ -163,6 +163,22 @@ fun PrimaryButton(
     }
 }
 
+/** Grey button for an action that is not available yet, e.g. "Awaiting decision". */
+@Composable
+fun DisabledButton(text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .background(PlaceholderGrey)
+            .outlined()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
+    }
+}
+
 /** White outlined button with dark text (secondary actions). */
 @Composable
 fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {

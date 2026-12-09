@@ -29,7 +29,8 @@ class InMemoryEventRepository(initial: List<Event> = SampleData.allEvents) : Eve
         clubId: String,
         organiser: String,
         submit: Boolean,
-        draftId: String?
+        draftId: String?,
+        submittedBy: String
     ): Event {
         // A draft may not have a date or numbers yet: use placeholders until it is submitted
         val date = draft.date ?: java.time.LocalDate.now().plusDays(7)
@@ -51,7 +52,11 @@ class InMemoryEventRepository(initial: List<Event> = SampleData.allEvents) : Eve
             eligibleCourses = draft.eligibleCourses.toList(),
             checkInSecret = existing?.checkInSecret ?: UUID.randomUUID().toString(),
             clubId = clubId,
-            status = if (submit) EventStatus.PENDING else EventStatus.DRAFT
+            status = if (submit) EventStatus.PENDING else EventStatus.DRAFT,
+            submittedAt = if (submit) LocalDateTime.now() else null,
+            submittedBy = if (submit) submittedBy.ifBlank { null } else null,
+            // The office assigns a reviewer; the demo always uses the same one
+            approverName = if (submit) "Dr Lim" else null
         )
         state.update { list -> if (existing != null) list.map { if (it.id == existing.id) event else it } else list + event }
         return event

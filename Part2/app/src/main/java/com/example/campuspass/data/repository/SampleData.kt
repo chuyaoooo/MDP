@@ -174,7 +174,10 @@ object SampleData {
             location = "Block F1 · Room F1A23",
             organiser = "Careers Service",
             description = "Get feedback on your LinkedIn profile from the careers team.",
-            status = EventStatus.PENDING
+            status = EventStatus.PENDING,
+            submittedAt = at(-2, 9, 40),
+            submittedBy = "Maya Tan",
+            approverName = "Dr Lim"
         ),
         Event(
             id = "networking-night",
@@ -186,7 +189,10 @@ object SampleData {
             organiser = "Careers Service",
             description = "Meet alumni working in industry.",
             status = EventStatus.REJECTED,
-            rejectionReason = "20 points is too high for a 30-minute session. Resubmit with 5 points."
+            rejectionReason = "20 points is too high for a 30-minute session. Resubmit with 5 points.",
+            submittedAt = at(-4, 16, 5),
+            submittedBy = "Maya Tan",
+            approverName = "Dr Lim"
         )
     ).map(::withSecret)
 

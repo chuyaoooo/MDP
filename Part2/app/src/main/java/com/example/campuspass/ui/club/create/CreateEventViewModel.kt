@@ -132,7 +132,8 @@ class CreateEventViewModel(
                 _uiState.update { it.copy(isSaving = false, error = "Only club accounts can create events.") }
                 return@launch
             }
-            events.saveRequest(state.draft, clubId, state.clubName, submit = submit, draftId = state.draftId)
+            val officer = clubs.club(clubId).first()?.officerName.orEmpty()
+            events.saveRequest(state.draft, clubId, state.clubName, submit = submit, draftId = state.draftId, submittedBy = officer)
             _uiState.update { it.copy(isSaving = false, done = true) }
         }
     }

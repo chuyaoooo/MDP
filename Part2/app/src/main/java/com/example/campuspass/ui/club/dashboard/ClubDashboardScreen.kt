@@ -33,10 +33,11 @@ fun ClubDashboardRoute(
     onCreateEvent: () -> Unit,
     onOpenEvent: (String) -> Unit,
     onResubmit: (String) -> Unit,
+    onOpenSubmission: (String) -> Unit = {},
     viewModel: ClubDashboardViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    ClubDashboardScreen(state, onCreateEvent, onOpenEvent, onResubmit)
+    ClubDashboardScreen(state, onCreateEvent, onOpenEvent, onResubmit, onOpenSubmission)
 }
 
 /** Club Figma frame "02 Club dashboard". */
@@ -45,7 +46,8 @@ fun ClubDashboardScreen(
     state: ClubDashboardUiState,
     onCreateEvent: () -> Unit,
     onOpenEvent: (String) -> Unit,
-    onResubmit: (String) -> Unit = {}
+    onResubmit: (String) -> Unit = {},
+    onOpenSubmission: (String) -> Unit = {}
 ) {
     Column(Modifier.fillMaxSize().background(White)) {
         CampusAppBar(title = "Club events")
@@ -72,7 +74,13 @@ fun ClubDashboardScreen(
                 // Drafts reopen in the form; other events open their details
                 ClubEventCard(
                     event,
-                    onOpen = { if (event.isDraft) onResubmit(event.id) else onOpenEvent(event.id) },
+                    onOpen = {
+                        when {
+                            event.isDraft -> onResubmit(event.id)
+                            event.isSubmission -> onOpenSubmission(event.id)
+                            else -> onOpenEvent(event.id)
+                        }
+                    },
                     onResubmit = { onResubmit(event.id) }
                 )
             }

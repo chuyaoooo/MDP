@@ -30,6 +30,8 @@ import com.example.campuspass.ui.club.dashboard.ClubDashboardRoute
 import com.example.campuspass.ui.club.event.ClubEventRoute
 import com.example.campuspass.ui.club.event.ClubEventViewModel
 import com.example.campuspass.ui.club.signin.ClubSignInRoute
+import com.example.campuspass.ui.club.submission.SubmissionDetailsRoute
+import com.example.campuspass.ui.club.submission.SubmissionDetailsViewModel
 import com.example.campuspass.ui.components.BottomBarItem
 import com.example.campuspass.ui.components.CampusBottomBar
 import com.example.campuspass.ui.components.PlaceholderScreen
@@ -61,12 +63,14 @@ object Routes {
     /** Which club tab looks selected for a given screen. */
     fun clubTabFor(route: String?): String? = when {
         route == null -> null
-        route.startsWith("club/event") || route.startsWith("club/create") -> CLUB_HOME
+        route.startsWith("club/event") || route.startsWith("club/create") || route.startsWith("club/submission") -> CLUB_HOME
         else -> route
     }
     const val CLUB_CREATE = "club/create?${CreateEventViewModel.ARG_FROM}={${CreateEventViewModel.ARG_FROM}}"
 
     const val CLUB_EVENT = "club/event/{${ClubEventViewModel.ARG_EVENT_ID}}"
+    const val CLUB_SUBMISSION = "club/submission/{${SubmissionDetailsViewModel.ARG_EVENT_ID}}"
+    fun clubSubmission(eventId: String): String = "club/submission/$eventId"
     fun clubEvent(eventId: String): String = "club/event/$eventId"
 
     /** Create a new event, optionally pre-filled from a rejected one. */
@@ -191,7 +195,18 @@ fun ClubShell(onLoggedOut: () -> Unit) {
                 ClubDashboardRoute(
                     onCreateEvent = { navController.navigate(Routes.clubCreate()) },
                     onOpenEvent = { eventId -> navController.navigate(Routes.clubEvent(eventId)) },
-                    onResubmit = { eventId -> navController.navigate(Routes.clubCreate(eventId)) }
+                    onResubmit = { eventId -> navController.navigate(Routes.clubCreate(eventId)) },
+                    onOpenSubmission = { eventId -> navController.navigate(Routes.clubSubmission(eventId)) }
+                )
+            }
+            composable(
+                route = Routes.CLUB_SUBMISSION,
+                arguments = listOf(navArgument(SubmissionDetailsViewModel.ARG_EVENT_ID) { type = NavType.StringType })
+            ) { entry ->
+                val eventId = entry.arguments?.getString(SubmissionDetailsViewModel.ARG_EVENT_ID).orEmpty()
+                SubmissionDetailsRoute(
+                    onBackToEvents = { navController.popBackStack() },
+                    onResubmit = { navController.navigate(Routes.clubCreate(eventId)) }
                 )
             }
             composable(

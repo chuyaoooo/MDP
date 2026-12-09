@@ -48,7 +48,12 @@ data class Event(
     /** Set by the s-CPD office when a request is rejected. */
     val rejectionReason: String? = null,
     /** Students can only check in while the club has attendance open. */
-    val attendance: AttendanceState = AttendanceState.NOT_STARTED
+    val attendance: AttendanceState = AttendanceState.NOT_STARTED,
+    /** When and by whom the request was sent to the s-CPD office (club Figma 04). */
+    val submittedAt: java.time.LocalDateTime? = null,
+    val submittedBy: String? = null,
+    /** s-CPD office member reviewing the request. */
+    val approverName: String? = null
 ) {
     val placesLeft: Int get() = (capacity - bookedCount).coerceAtLeast(0)
     val isFull: Boolean get() = placesLeft == 0

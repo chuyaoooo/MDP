@@ -31,7 +31,9 @@ data class ClubEventCardUi(
     /** Shown for rejected events, with a way to submit a new request (story C-03). */
     val rejectionReason: String?,
     /** Drafts open in the form so the club can finish them. */
-    val isDraft: Boolean = false
+    val isDraft: Boolean = false,
+    /** Pending and rejected requests open "Submission details" (club Figma 04). */
+    val isSubmission: Boolean = false
 )
 
 data class ClubDashboardUiState(
@@ -102,7 +104,8 @@ class ClubDashboardViewModel(
             dateLine = "${event.start.format(dayMonth)} · ${EventFormat.timeRange(event)} · ${eventCode(event, clubName)}",
             statusLine = statusLine(event, now),
             rejectionReason = if (event.status == EventStatus.REJECTED) event.rejectionReason ?: "No reason given" else null,
-            isDraft = event.status == EventStatus.DRAFT
+            isDraft = event.status == EventStatus.DRAFT,
+            isSubmission = event.status == EventStatus.PENDING || event.status == EventStatus.REJECTED
         )
     }
 }
