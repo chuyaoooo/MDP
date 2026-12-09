@@ -1,9 +1,11 @@
 package com.example.campuspass.data.repository
 
 import com.example.campuspass.data.model.Booking
+import com.example.campuspass.data.model.Club
 import com.example.campuspass.data.model.BookingStatus
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventCategory
+import com.example.campuspass.data.model.EventStatus
 import com.example.campuspass.data.model.Student
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -45,8 +47,21 @@ object SampleData {
         Classmate("s11", "Ravi Kumar", 5)
     )
 
-    /** Each demo event gets its own check-in secret. */
-    private fun withSecret(event: Event) = event.copy(checkInSecret = "demo-secret-${event.id}")
+    /** Demo club accounts. Sign in with one of these emails to see the club side. */
+    val clubs: List<Club> = listOf(
+        Club("careers", "Careers Service", "club.careers@nottingham.edu.my"),
+        Club("leaders", "Student Leaders Club", "club.leaders@nottingham.edu.my"),
+        Club("green", "Green Society", "club.green@nottingham.edu.my"),
+        Club("cssoc", "Computer Science Society", "club.cssoc@nottingham.edu.my"),
+        Club("debate", "Debate Society", "club.debate@nottingham.edu.my"),
+        Club("skills", "Academic Skills Club", "club.skills@nottingham.edu.my")
+    )
+
+    /** Each demo event gets its own check-in secret and is linked to the club that organises it. */
+    private fun withSecret(event: Event) = event.copy(
+        checkInSecret = "demo-secret-${event.id}",
+        clubId = clubs.firstOrNull { it.name == event.organiser }?.id ?: ""
+    )
 
     /** Starts 30 minutes ago and runs for 2 hours, so the QR check-in can be tried at any time. */
     private val happeningNow: Event = run {
@@ -145,7 +160,34 @@ object SampleData {
         )
     ).map(::withSecret)
 
-    val allEvents: List<Event> = events + pastEvents
+    /** Club requests that are not public yet, to show the approval workflow on the club dashboard. */
+    val clubRequests: List<Event> = listOf(
+        Event(
+            id = "linkedin-clinic",
+            title = "LinkedIn Profile Clinic",
+            category = EventCategory.CAREERS,
+            start = at(14, 13), end = at(14, 14),
+            cpdPoints = 5, capacity = 30, bookedCount = 0,
+            location = "Block F1 · Room F1A23",
+            organiser = "Careers Service",
+            description = "Get feedback on your LinkedIn profile from the careers team.",
+            status = EventStatus.PENDING
+        ),
+        Event(
+            id = "networking-night",
+            title = "Networking Night",
+            category = EventCategory.CAREERS,
+            start = at(9, 18), end = at(9, 18, 30),
+            cpdPoints = 20, capacity = 80, bookedCount = 0,
+            location = "Great Hall",
+            organiser = "Careers Service",
+            description = "Meet alumni working in industry.",
+            status = EventStatus.REJECTED,
+            rejectionReason = "20 points is too high for a 30-minute session. Resubmit with 5 points."
+        )
+    ).map(::withSecret)
+
+    val allEvents: List<Event> = events + pastEvents + clubRequests
 
     /** The demo student has already attended the three past events. */
     val bookings: List<Booking> = listOf(

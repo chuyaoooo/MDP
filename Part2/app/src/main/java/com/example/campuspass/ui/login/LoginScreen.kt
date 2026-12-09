@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.campuspass.data.model.Role
 import com.example.campuspass.ui.components.CampusTextField
 import com.example.campuspass.ui.components.LabelledField
 import com.example.campuspass.ui.components.PrimaryButton
@@ -40,7 +41,7 @@ import com.example.campuspass.ui.theme.White
 /** Connects the login screen to its ViewModel. */
 @Composable
 fun LoginRoute(
-    onLoginSuccess: () -> Unit,
+    onLoginSuccess: (Role) -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()

@@ -1,6 +1,7 @@
 package com.example.campuspass.data.repository
 
 import com.example.campuspass.data.model.Event
+import com.example.campuspass.data.model.EventStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -14,7 +15,10 @@ class InMemoryEventRepository(initial: List<Event> = SampleData.allEvents) : Eve
 
     private val state = MutableStateFlow(initial)
 
-    override fun approvedEvents(): Flow<List<Event>> = state
+    override fun approvedEvents(): Flow<List<Event>> = state.map { list -> list.filter { it.status == EventStatus.APPROVED } }
+
+    override fun clubEvents(clubId: String): Flow<List<Event>> =
+        state.map { list -> list.filter { it.clubId == clubId }.sortedByDescending { it.start } }
 
     override fun event(id: String): Flow<Event?> = state.map { list -> list.firstOrNull { it.id == id } }
 

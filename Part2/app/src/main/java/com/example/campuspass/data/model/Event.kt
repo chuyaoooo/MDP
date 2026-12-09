@@ -9,7 +9,15 @@ enum class EventCategory(val label: String) {
     COMMUNITY("Community")
 }
 
-/** An approved s-CPD event that students can browse and book. */
+/** Where an event is in the approval workflow (R1, stories C-03 and A-01). */
+enum class EventStatus(val label: String) {
+    PENDING("Pending approval"),
+    APPROVED("Approved"),
+    REJECTED("Rejected"),
+    CANCELLED("Cancelled")
+}
+
+/** An s-CPD event created by a club. Students only see APPROVED ones. */
 data class Event(
     val id: String,
     val title: String,
@@ -27,7 +35,12 @@ data class Event(
     /** Secret shared by the club's QR screen and the check-in check. Never shown to students. */
     val checkInSecret: String = "",
     /** How many students are queued for a place when the event is full. */
-    val waitlistCount: Int = 0
+    val waitlistCount: Int = 0,
+    /** The club that runs the event. */
+    val clubId: String = "",
+    val status: EventStatus = EventStatus.APPROVED,
+    /** Set by the s-CPD office when a request is rejected. */
+    val rejectionReason: String? = null
 ) {
     val placesLeft: Int get() = (capacity - bookedCount).coerceAtLeast(0)
     val isFull: Boolean get() = placesLeft == 0

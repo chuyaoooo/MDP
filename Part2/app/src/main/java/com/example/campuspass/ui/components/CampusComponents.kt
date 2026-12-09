@@ -49,7 +49,12 @@ fun Modifier.outlined(): Modifier = this.border(1.dp, BorderGrey)
  * Pass [onBack] to show the "Back" action used on detail screens.
  */
 @Composable
-fun CampusAppBar(title: String, onBack: (() -> Unit)? = null) {
+fun CampusAppBar(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {}
+) {
     Column {
         Row(
             modifier = Modifier
@@ -73,6 +78,13 @@ fun CampusAppBar(title: String, onBack: (() -> Unit)? = null) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            if (actionLabel != null) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onAction)
+                )
+            }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(BorderGrey))
     }

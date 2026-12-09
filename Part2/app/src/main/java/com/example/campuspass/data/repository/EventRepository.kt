@@ -9,8 +9,11 @@ import kotlinx.coroutines.flow.Flow
  * for a Firebase implementation without changing any screen.
  */
 interface EventRepository {
-    /** All approved events (past and upcoming), updated live. */
+    /** All approved events (past and upcoming), updated live. Students only ever see these. */
     fun approvedEvents(): Flow<List<Event>>
+
+    /** Every event a club has created, whatever its status (club dashboard). */
+    fun clubEvents(clubId: String): Flow<List<Event>>
 
     /** A single event, or null if it does not exist. */
     fun event(id: String): Flow<Event?>

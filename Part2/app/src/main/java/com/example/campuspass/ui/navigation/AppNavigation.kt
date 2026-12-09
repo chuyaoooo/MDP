@@ -18,7 +18,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.campuspass.data.AppContainer
+import com.example.campuspass.data.model.Role
+import com.example.campuspass.ui.club.dashboard.ClubDashboardRoute
 import com.example.campuspass.ui.components.BottomBarItem
+import com.example.campuspass.ui.components.PlaceholderScreen
 import com.example.campuspass.ui.components.CampusBottomBar
 import com.example.campuspass.ui.login.LoginRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedRoute
@@ -37,6 +41,11 @@ import com.example.campuspass.ui.student.marketplace.MarketplaceRoute
 object Routes {
     const val LOGIN = "login"
     const val STUDENT = "student"
+    const val CLUB = "club"
+
+    // Club screens
+    const val CLUB_HOME = "club/home"
+    const val CLUB_CREATE = "club/create"
 
     // Student bottom bar tabs
     const val HOME = "home"
@@ -83,20 +92,51 @@ fun CampusPassApp(openEventId: String? = null) {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = Routes.LOGIN) {
         composable(Routes.LOGIN) {
-            LoginRoute(onLoginSuccess = {
-                navController.navigate(Routes.STUDENT) {
+            LoginRoute(onLoginSuccess = { role ->
+                // Each role gets its own area, so a club cannot open student screens and vice versa (R6)
+                navController.navigate(if (role == Role.CLUB) Routes.CLUB else Routes.STUDENT) {
                     // Pressing back after logging in should not return to the login form
                     popUpTo(Routes.LOGIN) { inclusive = true }
                 }
             })
         }
+        composable(Routes.CLUB) {
+            ClubShell(onLoggedOut = {
+                navController.navigate(Routes.LOGIN) {
+                    popUpTo(Routes.CLUB) { inclusive = true }
+                }
+            })
+        }
         composable(Routes.STUDENT) {
             StudentShell(openEventId = openEventId, onLogout = {
+                AppContainer.authRepository.signOut()
                 navController.navigate(Routes.LOGIN) {
                     // Clear the student screens so Back cannot return to them after logging out
                     popUpTo(Routes.STUDENT) { inclusive = true }
                 }
             })
+        }
+    }
+}
+
+/** Club area: dashboard, creating events and running attendance. */
+@Composable
+fun ClubShell(onLoggedOut: () -> Unit) {
+    val navController = rememberNavController()
+    Scaffold { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.CLUB_HOME,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Routes.CLUB_HOME) {
+                ClubDashboardRoute(
+                    onCreateEvent = { navController.navigate(Routes.CLUB_CREATE) },
+                    onOpenEvent = { /* TODO: club event details and attendance (next screen) */ },
+                    onLoggedOut = onLoggedOut
+                )
+            }
+            composable(Routes.CLUB_CREATE) { PlaceholderScreen("Create event") }
         }
     }
 }
