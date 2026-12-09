@@ -8,19 +8,19 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * Rotating check-in codes (R3).
  *
- * The club's screen shows a QR code that changes every [SLOT_SECONDS] seconds. Each code is an
- * HMAC of the event id and the current time slot, signed with the event's secret, so:
+ * The club's screen shows a QR code that changes every [SLOT_SECONDS] seconds (story C-05). Each code
+ * is an HMAC of the event id and the current time slot, signed with the event's secret, so:
  *  - a code cannot be guessed or made up without the secret,
- *  - a screenshot sent to a friend stops working within about a minute,
+ *  - a screenshot sent to a friend stops working after about 10 seconds (story S-06),
  *  - the same code cannot be used for a different event.
  * The 6-character [code] is also shown as text under the QR, for phones whose camera
  * cannot scan (and for the emulator).
  */
 object CheckInCodes {
-    const val SLOT_SECONDS = 30L
+    const val SLOT_SECONDS = 10L
     private const val PREFIX = "SCPD"
 
-    /** Which 30-second slot a moment falls in. */
+    /** Which 10-second slot a moment falls in. */
     fun slotAt(time: LocalDateTime, zone: ZoneId = ZoneId.systemDefault()): Long =
         time.atZone(zone).toEpochSecond() / SLOT_SECONDS
 
@@ -66,8 +66,12 @@ object AttendanceRules {
     /** Students can check in from 15 minutes before the start until the event ends. */
     const val EARLY_MINUTES = 15L
 
-    /** A code stays valid for its own slot and the next one (30 to 60 seconds), to allow for slow scanning. */
-    private const val ALLOWED_SLOT_DELAY = 1L
+    /**
+     * A scanned QR code must be from the current 10-second slot. The previous code is still accepted
+     * for the first 2 seconds of a new slot, so a scan that starts just as the code flips is not unfair.
+     * So the oldest code accepted is about 12 seconds old.
+     */
+    const val SCAN_GRACE_SECONDS = 2L
 
     fun opensAt(event: Event): LocalDateTime = event.start.minusMinutes(EARLY_MINUTES)
 
@@ -77,16 +81,21 @@ object AttendanceRules {
         scannedSlot: Long,
         scannedCode: String,
         now: LocalDateTime,
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = ZoneId.systemDefault(),
+        allowPreviousSlot: Boolean = false
     ): CheckInResult {
         if (booking == null || booking.status == BookingStatus.CANCELLED) return CheckInResult.NotBooked
         if (booking.status == BookingStatus.ATTENDED) return CheckInResult.AlreadyCheckedIn
         if (now.isBefore(opensAt(event))) return CheckInResult.TooEarly(opensAt(event))
         if (now.isAfter(event.end)) return CheckInResult.Ended
 
-        val currentSlot = CheckInCodes.slotAt(now, zone)
+        val epochSecond = now.atZone(zone).toEpochSecond()
+        val currentSlot = epochSecond / CheckInCodes.SLOT_SECONDS
+        val secondsIntoSlot = epochSecond % CheckInCodes.SLOT_SECONDS
+        val acceptPrevious = allowPreviousSlot || secondsIntoSlot < SCAN_GRACE_SECONDS
+        val oldestAccepted = if (acceptPrevious) currentSlot - 1 else currentSlot
         // Reject codes from the future as well as old ones, so a changed phone clock does not help
-        if (scannedSlot > currentSlot || scannedSlot < currentSlot - ALLOWED_SLOT_DELAY) {
+        if (scannedSlot > currentSlot || scannedSlot < oldestAccepted) {
             // Only call it "expired" if the signature is genuine, otherwise it is simply invalid
             return if (scannedCode.uppercase() == CheckInCodes.code(event.checkInSecret, event.id, scannedSlot)) {
                 CheckInResult.Expired
@@ -100,7 +109,11 @@ object AttendanceRules {
         return CheckInResult.Success(event.title, event.cpdPoints)
     }
 
-    /** A typed code has no slot, so try the current slot and the previous one. */
+    /**
+     * A typed code has no slot, so the current and previous slots are tried. Typing 6 characters
+     * takes a few seconds, so typed codes get up to 20 seconds instead of about 12. This is a known
+     * trade-off: the manual code is the fallback for phones that cannot scan.
+     */
     fun validateManualCode(
         event: Event,
         booking: Booking?,
@@ -109,8 +122,8 @@ object AttendanceRules {
         zone: ZoneId = ZoneId.systemDefault()
     ): CheckInResult {
         val current = CheckInCodes.slotAt(now, zone)
-        val first = validate(event, booking, current, typedCode, now, zone)
+        val first = validate(event, booking, current, typedCode, now, zone, allowPreviousSlot = true)
         if (first !is CheckInResult.InvalidCode) return first
-        return validate(event, booking, current - ALLOWED_SLOT_DELAY, typedCode, now, zone)
+        return validate(event, booking, current - 1, typedCode, now, zone, allowPreviousSlot = true)
     }
 }

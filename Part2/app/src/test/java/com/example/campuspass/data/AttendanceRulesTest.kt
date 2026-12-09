@@ -43,9 +43,24 @@ class AttendanceRulesTest {
     }
 
     @Test
-    fun codeFromPreviousSlot_isStillAccepted() {
-        val (slot, code) = codeAt(during.minusSeconds(30))
+    fun codeThatJustChanged_isAcceptedForTwoSeconds() {
+        // "during" is exactly at the start of a 10-second slot, so the previous code is still fine
+        val (slot, code) = codeAt(during.minusSeconds(10))
         assertTrue(check(slot, code) is CheckInResult.Success)
+    }
+
+    @Test
+    fun codeOlderThan10Seconds_isExpired() {
+        // Scanned 5 seconds into a new slot with the previous slot's code: older than 10 seconds
+        val now = during.plusSeconds(5)
+        val (slot, code) = codeAt(during.minusSeconds(10))
+        assertEquals(CheckInResult.Expired, check(slot, code, now = now))
+    }
+
+    @Test
+    fun codesRotateEvery10Seconds() {
+        assertEquals(10L, CheckInCodes.SLOT_SECONDS)
+        assertNotEquals(codeAt(during).second, codeAt(during.plusSeconds(10)).second)
     }
 
     @Test
