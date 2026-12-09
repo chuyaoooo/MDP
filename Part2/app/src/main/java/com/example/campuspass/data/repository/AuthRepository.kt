@@ -38,10 +38,16 @@ class InMemoryAuthRepository : AuthRepository {
 /** Details of a club. */
 interface ClubRepository {
     fun club(id: String): Flow<com.example.campuspass.data.model.Club?>
+
+    /** Looks an email up in the university's club directory (Figma club 01). Null if it has no club role. */
+    suspend fun clubForEmail(email: String): com.example.campuspass.data.model.Club?
 }
 
 /** Demo clubs. TODO: read from the clubs collection in Firebase. */
 class InMemoryClubRepository : ClubRepository {
     override fun club(id: String): Flow<com.example.campuspass.data.model.Club?> =
         kotlinx.coroutines.flow.flowOf(SampleData.clubs.firstOrNull { it.id == id })
+
+    override suspend fun clubForEmail(email: String): com.example.campuspass.data.model.Club? =
+        SampleData.clubs.firstOrNull { it.email.equals(email.trim(), ignoreCase = true) }
 }

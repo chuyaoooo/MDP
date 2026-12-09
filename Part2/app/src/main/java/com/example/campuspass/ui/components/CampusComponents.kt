@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.campuspass.ui.theme.BorderGrey
 import com.example.campuspass.ui.theme.Navy
@@ -100,7 +101,8 @@ fun CampusTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    isError: Boolean = false
+    isError: Boolean = false,
+    height: Dp = 44.dp
 ) {
     BasicTextField(
         value = value,
@@ -113,7 +115,7 @@ fun CampusTextField(
         visualTransformation = visualTransformation,
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(height)
             .border(1.dp, if (isError) MaterialTheme.colorScheme.error else BorderGrey),
         decorationBox = { innerTextField ->
             Box(

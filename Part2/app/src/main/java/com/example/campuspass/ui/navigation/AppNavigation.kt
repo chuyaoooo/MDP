@@ -25,6 +25,7 @@ import com.example.campuspass.ui.club.create.CreateEventViewModel
 import com.example.campuspass.ui.club.dashboard.ClubDashboardRoute
 import com.example.campuspass.ui.club.event.ClubEventRoute
 import com.example.campuspass.ui.club.event.ClubEventViewModel
+import com.example.campuspass.ui.club.signin.ClubSignInRoute
 import com.example.campuspass.ui.components.BottomBarItem
 import com.example.campuspass.ui.components.CampusBottomBar
 import com.example.campuspass.ui.login.LoginRoute
@@ -45,6 +46,7 @@ object Routes {
     const val LOGIN = "login"
     const val STUDENT = "student"
     const val CLUB = "club"
+    const val CLUB_LOGIN = "club_login"
 
     // Club screens
     const val CLUB_HOME = "club/home"
@@ -102,13 +104,26 @@ fun CampusPassApp(openEventId: String? = null) {
     val navController = rememberNavController()
     NavHost(navController = navController, startDestination = Routes.LOGIN) {
         composable(Routes.LOGIN) {
-            LoginRoute(onLoginSuccess = { role ->
-                // Each role gets its own area, so a club cannot open student screens and vice versa (R6)
-                navController.navigate(if (role == Role.CLUB) Routes.CLUB else Routes.STUDENT) {
-                    // Pressing back after logging in should not return to the login form
-                    popUpTo(Routes.LOGIN) { inclusive = true }
-                }
-            })
+            LoginRoute(
+                onLoginSuccess = { role ->
+                    // Each role gets its own area, so a club cannot open student screens and vice versa (R6)
+                    navController.navigate(if (role == Role.CLUB) Routes.CLUB else Routes.STUDENT) {
+                        // Pressing back after logging in should not return to the login form
+                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    }
+                },
+                onClubSignIn = { navController.navigate(Routes.CLUB_LOGIN) }
+            )
+        }
+        composable(Routes.CLUB_LOGIN) {
+            ClubSignInRoute(
+                onSignedIn = {
+                    navController.navigate(Routes.CLUB) {
+                        popUpTo(Routes.LOGIN) { inclusive = true }
+                    }
+                },
+                onStudentSignIn = { navController.popBackStack() }
+            )
         }
         composable(Routes.CLUB) {
             ClubShell(onLoggedOut = {

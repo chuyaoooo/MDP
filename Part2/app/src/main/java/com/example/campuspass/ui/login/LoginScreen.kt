@@ -34,6 +34,7 @@ import com.example.campuspass.data.model.Role
 import com.example.campuspass.ui.components.CampusTextField
 import com.example.campuspass.ui.components.LabelledField
 import com.example.campuspass.ui.components.PrimaryButton
+import com.example.campuspass.ui.components.TextAction
 import com.example.campuspass.ui.theme.CampusPassTheme
 import com.example.campuspass.ui.theme.TextSecondary
 import com.example.campuspass.ui.theme.White
@@ -42,6 +43,7 @@ import com.example.campuspass.ui.theme.White
 @Composable
 fun LoginRoute(
     onLoginSuccess: (Role) -> Unit,
+    onClubSignIn: () -> Unit = {},
     viewModel: LoginViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -50,7 +52,8 @@ fun LoginRoute(
         onEmailChange = viewModel::onEmailChange,
         onPasswordChange = viewModel::onPasswordChange,
         onLoginClick = { viewModel.onLoginClick(onLoginSuccess) },
-        onForgotPassword = { /* TODO: password reset flow */ }
+        onForgotPassword = { /* TODO: password reset flow */ },
+        onClubSignIn = onClubSignIn
     )
 }
 
@@ -61,7 +64,8 @@ fun LoginScreen(
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLoginClick: () -> Unit,
-    onForgotPassword: () -> Unit
+    onForgotPassword: () -> Unit,
+    onClubSignIn: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -140,6 +144,12 @@ fun LoginScreen(
             color = TextSecondary,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
+        )
+        // Link to the club officer sign-in (club Figma 01)
+        TextAction(
+            text = "Club officer? Sign in here",
+            onClick = onClubSignIn,
+            modifier = Modifier.align(Alignment.CenterHorizontally)
         )
     }
 }
