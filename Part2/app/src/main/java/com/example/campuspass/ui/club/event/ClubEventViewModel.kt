@@ -110,6 +110,9 @@ class ClubEventViewModel(
             initializer { ClubEventViewModel(createSavedStateHandle()) }
         }
 
+        /** Countdown text for the rotating code, e.g. "00:08". */
+        fun countdown(secondsLeft: Long): String = "00:%02d".format(secondsLeft)
+
         fun liveCode(event: Event, time: LocalDateTime): LiveCodeUi {
             val slot = CheckInCodes.slotAt(time)
             val secondsIntoSlot = time.atZone(ZoneId.systemDefault()).toEpochSecond() % CheckInCodes.SLOT_SECONDS

@@ -31,6 +31,7 @@ import com.example.campuspass.ui.club.create.CreateEventViewModel
 import com.example.campuspass.ui.club.dashboard.ClubDashboardRoute
 import com.example.campuspass.ui.club.event.ClubEventRoute
 import com.example.campuspass.ui.club.event.ClubEventViewModel
+import com.example.campuspass.ui.club.event.ExpandedQrRoute
 import com.example.campuspass.ui.club.signin.ClubSignInRoute
 import com.example.campuspass.ui.club.submission.SubmissionDetailsRoute
 import com.example.campuspass.ui.club.submission.SubmissionDetailsViewModel
@@ -75,6 +76,9 @@ object Routes {
     /** Roster and attendance console for one event (club Figma 06). */
     const val CLUB_LIVE = "club/live/{${ClubEventViewModel.ARG_EVENT_ID}}"
     fun clubLive(eventId: String): String = "club/live/$eventId"
+    /** Full-screen venue QR (club Figma 07). */
+    const val CLUB_LIVE_QR = "club/live/{${ClubEventViewModel.ARG_EVENT_ID}}/qr"
+    fun clubLiveQr(eventId: String): String = "club/live/$eventId/qr"
     const val CLUB_SUBMISSION = "club/submission/{${SubmissionDetailsViewModel.ARG_EVENT_ID}}"
     fun clubSubmission(eventId: String): String = "club/submission/$eventId"
     fun clubEvent(eventId: String): String = "club/event/$eventId"
@@ -184,12 +188,15 @@ fun ClubShell(onLoggedOut: () -> Unit) {
 
     Scaffold(
         bottomBar = {
-            CampusBottomBar(
-                items = clubTabs,
-                selectedRoute = Routes.clubTabFor(currentRoute),
-                onSelect = { tab -> navController.openTab(tab.route) },
-                labelSize = 12.sp
-            )
+            // The expanded QR fills the whole screen, as in club Figma 07
+            if (currentRoute != Routes.CLUB_LIVE_QR) {
+                CampusBottomBar(
+                    items = clubTabs,
+                    selectedRoute = Routes.clubTabFor(currentRoute),
+                    onSelect = { tab -> navController.openTab(tab.route) },
+                    labelSize = 12.sp
+                )
+            }
         }
     ) { innerPadding ->
         NavHost(
@@ -225,8 +232,15 @@ fun ClubShell(onLoggedOut: () -> Unit) {
             composable(
                 route = Routes.CLUB_LIVE,
                 arguments = listOf(navArgument(ClubEventViewModel.ARG_EVENT_ID) { type = NavType.StringType })
+            ) { entry ->
+                val eventId = entry.arguments?.getString(ClubEventViewModel.ARG_EVENT_ID).orEmpty()
+                ClubEventRoute(onExpandQr = { navController.navigate(Routes.clubLiveQr(eventId)) })
+            }
+            composable(
+                route = Routes.CLUB_LIVE_QR,
+                arguments = listOf(navArgument(ClubEventViewModel.ARG_EVENT_ID) { type = NavType.StringType })
             ) {
-                ClubEventRoute()
+                ExpandedQrRoute(onClose = { navController.popBackStack() })
             }
             composable(
                 route = Routes.CLUB_CREATE,

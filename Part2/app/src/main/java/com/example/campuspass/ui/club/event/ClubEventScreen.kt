@@ -162,7 +162,7 @@ private fun VenueCodeCard(state: ClubEventUiState, onExpandQr: () -> Unit) {
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (live != null) {
-                Text("Venue QR · 00:${"%02d".format(live.secondsLeft)}", style = MaterialTheme.typography.titleSmall)
+                Text("Venue QR · ${ClubEventViewModel.countdown(live.secondsLeft)}", style = MaterialTheme.typography.titleSmall)
                 Column {
                     Text("Rotates every 10 seconds.", style = MaterialTheme.typography.bodySmall)
                     Text("Expires at ${live.expiresAt}.", style = MaterialTheme.typography.bodySmall)
