@@ -64,7 +64,11 @@ object SampleData {
         clubId = clubs.firstOrNull { it.name == event.organiser }?.id ?: "",
         // Approved demo events were approved by Dr Lim a few days before they start
         approverName = event.approverName ?: if (event.status == EventStatus.APPROVED) "Dr Lim" else null,
-        approvedAt = event.approvedAt ?: if (event.status == EventStatus.APPROVED) event.start.minusDays(5).withHour(10).withMinute(15) else null
+        approvedAt = event.approvedAt ?: if (event.status == EventStatus.APPROVED) event.start.minusDays(5).withHour(10).withMinute(15) else null,
+        approvalNote = event.approvalNote ?: if (event.status == EventStatus.APPROVED) "Venue and capacity verified." else null,
+        // Sent to the office earlier that morning by the club's officer
+        submittedAt = event.submittedAt ?: if (event.status == EventStatus.APPROVED) event.start.minusDays(5).withHour(9).withMinute(40) else null,
+        submittedBy = event.submittedBy ?: clubs.firstOrNull { it.name == event.organiser }?.officerName
     )
 
     /** Starts 30 minutes ago and runs for 2 hours, so the QR check-in can be tried at any time. */

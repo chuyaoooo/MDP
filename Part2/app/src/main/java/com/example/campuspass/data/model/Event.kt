@@ -55,7 +55,9 @@ data class Event(
     /** s-CPD office member reviewing the request. */
     val approverName: String? = null,
     /** When the office approved it (club Figma 05). */
-    val approvedAt: java.time.LocalDateTime? = null
+    val approvedAt: java.time.LocalDateTime? = null,
+    /** Comment the office left when approving, shown in the club's audit log (club Figma 09). */
+    val approvalNote: String? = null
 ) {
     val placesLeft: Int get() = (capacity - bookedCount).coerceAtLeast(0)
     val isFull: Boolean get() = placesLeft == 0

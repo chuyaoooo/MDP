@@ -2,10 +2,8 @@ package com.example.campuspass.ui.navigation
 
 import android.net.Uri
 import androidx.compose.foundation.layout.padding
-import com.example.campuspass.ui.components.SecondaryButton
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,12 +31,12 @@ import com.example.campuspass.ui.club.event.ClubEventRoute
 import com.example.campuspass.ui.club.event.ClubEventViewModel
 import com.example.campuspass.ui.club.event.ExpandedQrRoute
 import com.example.campuspass.ui.club.sync.SyncStatusRoute
+import com.example.campuspass.ui.club.access.ClubAccessRoute
 import com.example.campuspass.ui.club.signin.ClubSignInRoute
 import com.example.campuspass.ui.club.submission.SubmissionDetailsRoute
 import com.example.campuspass.ui.club.submission.SubmissionDetailsViewModel
 import com.example.campuspass.ui.components.BottomBarItem
 import com.example.campuspass.ui.components.CampusBottomBar
-import com.example.campuspass.ui.components.PlaceholderScreen
 import com.example.campuspass.ui.login.LoginRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedRoute
 import com.example.campuspass.ui.student.bookingconfirmed.BookingConfirmedViewModel
@@ -254,21 +252,8 @@ fun ClubShell(onLoggedOut: () -> Unit) {
                 // Back to the dashboard, where the event shows as "Pending approval" or "Draft"
                 CreateEventRoute(onDone = { navController.popBackStack(Routes.CLUB_HOME, inclusive = false) })
             }
-            // Club access is restyled in the next screen (09)
             composable(Routes.CLUB_ATTENDANCE) { SyncStatusRoute() }
-            composable(Routes.CLUB_ACCESS) {
-                Column {
-                    PlaceholderScreen("Access")
-                    SecondaryButton(
-                        text = "Log out",
-                        onClick = {
-                            AppContainer.authRepository.signOut()
-                            onLoggedOut()
-                        },
-                        modifier = Modifier.padding(20.dp)
-                    )
-                }
-            }
+            composable(Routes.CLUB_ACCESS) { ClubAccessRoute(onLoggedOut = onLoggedOut) }
         }
     }
 }
