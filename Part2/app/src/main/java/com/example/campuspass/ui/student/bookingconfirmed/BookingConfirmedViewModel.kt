@@ -22,7 +22,9 @@ data class BookingConfirmedUiState(
     val dateLine: String = "",
     val location: String = "",
     val pointsLine: String = "",
-    val notFound: Boolean = false
+    val notFound: Boolean = false,
+    /** Booked offline: the place is confirmed once the phone is back online (story S-12). */
+    val isPending: Boolean = false
 )
 
 /** Shows the booking the student just made. Figma frame "05 Booking confirmed". */
@@ -47,7 +49,8 @@ class BookingConfirmedViewModel(
                     title = event.title,
                     dateLine = EventFormat.longDateTime(event),
                     location = event.location,
-                    pointsLine = EventFormat.points(event.cpdPoints)
+                    pointsLine = EventFormat.points(event.cpdPoints),
+                    isPending = booking.syncPending
                 )
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), BookingConfirmedUiState())

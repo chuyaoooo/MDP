@@ -57,7 +57,11 @@ data class Event(
     /** When the office approved it (club Figma 05). */
     val approvedAt: java.time.LocalDateTime? = null,
     /** Comment the office left when approving, shown in the club's audit log (club Figma 09). */
-    val approvalNote: String? = null
+    val approvalNote: String? = null,
+    /** Students queued for a place, first in line first (story S-04). Stored as user ids. */
+    val waitlist: List<String> = emptyList(),
+    /** Students who have been offered a freed place and not answered yet. Their places are held. */
+    val offers: List<String> = emptyList()
 ) {
     val placesLeft: Int get() = (capacity - bookedCount).coerceAtLeast(0)
     val isFull: Boolean get() = placesLeft == 0

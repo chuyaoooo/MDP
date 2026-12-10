@@ -13,8 +13,9 @@ service cloud.firestore {
     function changedFields() { return request.resource.data.diff(resource.data).affectedKeys(); }
 
     // A-03: roles come from university records. Users read their own record but can never write one.
+    // The office can also list student accounts, to load their demo booking history.
     match /users/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow write: if false;
     }
 
@@ -42,10 +43,66 @@ service cloud.firestore {
         || (isClubOf(resource.data.clubId)
             && resource.data.status == 'APPROVED'
             && changedFields().hasOnly(['attendance']))
-        // Booking a place or joining the waitlist changes only the counts
+        // A student's booking changes the place and waitlist counts in the same batch (see bookings).
+        // Places can never go below zero or over capacity, and change by at most one at a time.
         || (signedIn()
             && resource.data.status == 'APPROVED'
-            && changedFields().hasOnly(['bookedCount', 'waitlistCount']));
+            && changedFields().hasOnly(['bookedCount', 'waitlistCount', 'waitlist', 'offers'])
+            && request.resource.data.bookedCount >= 0
+            && request.resource.data.bookedCount <= resource.data.capacity
+            && request.resource.data.bookedCount - resource.data.bookedCount in [-1, 0, 1]
+            && request.resource.data.get('waitlist', []).size() - resource.data.get('waitlist', []).size()
+                 == request.resource.data.waitlistCount - resource.data.waitlistCount
+            && existsAfter(/databases/$(database)/documents/bookings/$(request.auth.uid + '_' + eventId)));
+
+      allow delete: if isAdmin();
+    }
+
+    // One document per student per event: "<uid>_<eventId>" (R2, S-03, S-04, S-12)
+    match /bookings/{bookingId} {
+      function eventAt(id) { return /databases/$(database)/documents/events/$(id); }
+      function before() { return get(eventAt(request.resource.data.eventId)).data; }
+      function after() { return getAfter(eventAt(request.resource.data.eventId)).data; }
+      function queue(e) { return e.get('waitlist', []); }
+      function offered(e) { return e.get('offers', []); }
+      function uid() { return request.auth.uid; }
+      function from() { return resource == null ? 'NONE' : resource.data.status; }
+      function to() { return request.resource.data.status; }
+
+      // Students read their own bookings; a club reads bookings for its own events (roster, C-06)
+      allow read: if signedIn()
+        && (resource.data.uid == request.auth.uid
+            || isAdmin()
+            || isClubOf(get(eventAt(resource.data.eventId)).data.clubId));
+
+      allow create, update: if isAdmin() || (signedIn()
+        && bookingId == uid() + '_' + request.resource.data.eventId
+        && request.resource.data.uid == uid()
+        && (resource == null || resource.data.eventId == request.resource.data.eventId)
+        && before().status == 'APPROVED'
+        && (
+          // S-03: book a free place; the event's place count rises by one in the same batch
+          (from() in ['NONE', 'CANCELLED'] && to() == 'BOOKED'
+            && after().bookedCount == before().bookedCount + 1)
+          // S-04: join the waitlist of a full event
+          || (from() in ['NONE', 'CANCELLED'] && to() == 'WAITLISTED'
+            && before().bookedCount >= before().capacity
+            && uid() in queue(after()) && !(uid() in queue(before())))
+          // S-04: accept a place offered from the waitlist (it was already held for this student)
+          || (from() == 'WAITLISTED' && to() == 'BOOKED'
+            && uid() in offered(before()) && !(uid() in offered(after()))
+            && after().bookedCount == before().bookedCount)
+          // Leave the waitlist or decline an offer
+          || (from() == 'WAITLISTED' && to() == 'CANCELLED'
+            && !(uid() in queue(after())) && !(uid() in offered(after())))
+          // Cancel: the place is freed, or handed to the first student on the waitlist
+          || (from() == 'BOOKED' && to() == 'CANCELLED'
+            && (after().bookedCount == before().bookedCount - 1
+                || (queue(before()).size() > 0 && queue(before())[0] in offered(after())
+                    && after().bookedCount == before().bookedCount)))
+          // Check-in (made stricter in the next step): only while the club has attendance open
+          || (from() == 'BOOKED' && to() == 'ATTENDED' && before().attendance == 'OPEN')
+        ));
 
       allow delete: if isAdmin();
     }

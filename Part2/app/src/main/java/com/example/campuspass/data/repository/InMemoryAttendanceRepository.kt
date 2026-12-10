@@ -15,7 +15,7 @@ import java.time.LocalDateTime
  */
 class InMemoryAttendanceRepository(
     private val events: EventStore,
-    private val bookings: InMemoryBookingRepository,
+    private val bookings: BookingStore,
     /** Check-ins by other students, so the club screens have a realistic roster in the demo. */
     private val others: Map<String, List<Attendee>> = SampleData.otherCheckIns,
     private val now: () -> LocalDateTime = { LocalDateTime.now() }
@@ -55,5 +55,5 @@ class InMemoryAttendanceRepository(
 }
 
 /** The student's booking for an event that is booked or attended (ignores cancelled ones). */
-private fun InMemoryBookingRepository.activeOrAttended(eventId: String) =
+private fun BookingStore.activeOrAttended(eventId: String) =
     snapshot().lastOrNull { it.eventId == eventId && it.status != BookingStatus.CANCELLED }

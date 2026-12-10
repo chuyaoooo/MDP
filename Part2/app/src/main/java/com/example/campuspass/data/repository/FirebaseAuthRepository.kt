@@ -22,8 +22,8 @@ import kotlinx.coroutines.tasks.await
 class FirebaseAuthRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-    /** Run when the s-CPD office account signs in: loads the demo events, then signs out again. */
-    private val onAdminSignIn: suspend () -> Unit = {}
+    /** Run when the s-CPD office account signs in: loads the demo data and says what it loaded. */
+    private val onAdminSignIn: suspend () -> String = { "" }
 ) : AuthRepository {
 
     private val account = MutableStateFlow<Account?>(null)
@@ -42,9 +42,9 @@ class FirebaseAuthRepository(
         val signedIn = UserRecords.toAccount(user.email ?: email.trim(), record.data)
         if (UserRecords.isAdmin(record.data)) {
             // The office has no app screens (it works in the Firebase console); in the app it only loads demo data
-            onAdminSignIn()
+            val loaded = onAdminSignIn()
             auth.signOut()
-            Result.failure(IllegalStateException(UserRecords.ADMIN_MESSAGE))
+            Result.failure(IllegalStateException("$loaded ${UserRecords.ADMIN_MESSAGE}".trim()))
         } else if (signedIn == null) {
             auth.signOut()
             Result.failure(IllegalStateException(UserRecords.NO_RECORD_ERROR))
@@ -84,7 +84,7 @@ object UserRecords {
     const val NO_RECORD_ERROR = "No university record for this account. Contact the s-CPD office."
     const val OFFLINE_ERROR = "No connection. Check your internet and try again."
     const val GENERIC_ERROR = "Sign-in failed. Try again."
-    const val ADMIN_MESSAGE = "Demo data loaded. The s-CPD office works in the Firebase console, not the app."
+    const val ADMIN_MESSAGE = "The s-CPD office works in the Firebase console, not the app."
     val KNOWN_ERRORS = setOf(NO_RECORD_ERROR, OFFLINE_ERROR, GENERIC_ERROR)
 
     /** True for the s-CPD office account, which approves events in the console and can load demo data. */

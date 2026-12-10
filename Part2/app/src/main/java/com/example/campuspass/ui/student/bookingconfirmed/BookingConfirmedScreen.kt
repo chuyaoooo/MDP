@@ -72,6 +72,14 @@ fun BookingConfirmedScreen(
             ) {
                 Text("Your place is booked", style = MaterialTheme.typography.headlineSmall)
                 Text("You can find this event in My Bookings.", style = MaterialTheme.typography.bodyMedium)
+                if (state.isPending) {
+                    // Story S-12: booked offline, confirmed by the server once the phone reconnects
+                    Text(
+                        "Saved on this phone. It will be confirmed when you are back online.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                }
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {

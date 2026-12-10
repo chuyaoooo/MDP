@@ -66,19 +66,22 @@ class MyBookingsViewModel(
             now: LocalDateTime
         ): Pair<List<BookingCardUi>, List<BookingCardUi>> {
             val pairs = bookings
-                .filter { it.status != BookingStatus.CANCELLED }
+                // Cancelled bookings are hidden, except offline bookings the server refused (S-12)
+                .filter { it.status != BookingStatus.CANCELLED || it.rejectedReason != null }
                 .mapNotNull { b -> events.firstOrNull { it.id == b.eventId }?.let { b to it } }
 
             val upcoming = pairs
-                .filter { (b, e) -> b.status in UPCOMING_STATUSES && e.end.isAfter(now) }
+                .filter { (b, e) -> (b.status in UPCOMING_STATUSES || b.rejectedReason != null) && e.end.isAfter(now) }
                 .sortedBy { (_, e) -> e.start }
                 .map { (b, e) ->
-                    val status = when (b.status) {
-                        BookingStatus.WAITLISTED -> "Waitlisted" + (b.waitlistPosition?.let { " (position $it)" } ?: "")
-                        BookingStatus.OFFERED -> "Place offered, open to accept"
+                    val status = when {
+                        b.rejectedReason != null -> "Not confirmed: ${b.rejectedReason}"
+                        b.status == BookingStatus.WAITLISTED -> "Waitlisted" + (b.waitlistPosition?.let { " (position $it)" } ?: "")
+                        b.status == BookingStatus.OFFERED -> "Place offered, open to accept"
                         else -> "Booked"
                     }
-                    card(b, e, status)
+                    // Saved offline: confirmed once the server accepts it (story S-12)
+                    card(b, e, if (b.syncPending) "$status · Pending sync" else status)
                 }
 
             val past = pairs

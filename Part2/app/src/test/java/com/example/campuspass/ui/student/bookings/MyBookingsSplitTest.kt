@@ -42,4 +42,23 @@ class MyBookingsSplitTest {
         assertEquals("Missed · R-missed", past[0].statusLine)
         assertEquals("Attended · R-attended", past[1].statusLine)
     }
+
+    @Test
+    fun offlineBooking_showsPendingUntilTheServerAcceptsIt() {
+        val pending = listOf(Booking("R-soon", "soon", now, BookingStatus.BOOKED, syncPending = true))
+        val (upcoming, _) = MyBookingsViewModel.split(pending, events, now)
+        assertEquals("Booked · Pending sync · R-soon", upcoming.single().statusLine)
+    }
+
+    @Test
+    fun offlineBookingTheServerRefused_showsWhy() {
+        val refused = listOf(
+            Booking("R-soon", "soon", now, BookingStatus.CANCELLED, rejectedReason = "The event filled up before your booking reached the server.")
+        )
+        val (upcoming, _) = MyBookingsViewModel.split(refused, events, now)
+        assertEquals(
+            "Not confirmed: The event filled up before your booking reached the server. · R-soon",
+            upcoming.single().statusLine
+        )
+    }
 }

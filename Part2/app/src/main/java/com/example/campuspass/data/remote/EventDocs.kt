@@ -21,6 +21,8 @@ object EventDocs {
     const val ATTENDANCE = "attendance"
     const val BOOKED_COUNT = "bookedCount"
     const val WAITLIST_COUNT = "waitlistCount"
+    const val WAITLIST = "waitlist"
+    const val OFFERS = "offers"
 
     fun toMap(e: Event): Map<String, Any?> = mapOf(
         "title" to e.title,
@@ -44,7 +46,9 @@ object EventDocs {
         "submittedBy" to e.submittedBy,
         "approverName" to e.approverName,
         "approvedAt" to e.approvedAt?.toString(),
-        "approvalNote" to e.approvalNote
+        "approvalNote" to e.approvalNote,
+        WAITLIST to e.waitlist,
+        OFFERS to e.offers
     )
 
     /** The event in a document, or null if a required field is missing or unreadable. */
@@ -63,7 +67,7 @@ object EventDocs {
                 location = text(d["location"]).orEmpty(),
                 organiser = text(d["organiser"]).orEmpty(),
                 description = text(d["description"]).orEmpty(),
-                eligibleCourses = (d["eligibleCourses"] as? List<*>)?.mapNotNull { it as? String }.orEmpty(),
+                eligibleCourses = strings(d["eligibleCourses"]),
                 checkInSecret = text(d["checkInSecret"]).orEmpty(),
                 waitlistCount = number(d[WAITLIST_COUNT]),
                 clubId = text(d[CLUB_ID]).orEmpty(),
@@ -74,12 +78,16 @@ object EventDocs {
                 submittedBy = text(d["submittedBy"]),
                 approverName = text(d["approverName"]),
                 approvedAt = time(d["approvedAt"]),
-                approvalNote = text(d["approvalNote"])
+                approvalNote = text(d["approvalNote"]),
+                waitlist = strings(d[WAITLIST]),
+                offers = strings(d[OFFERS])
             )
         } catch (e: RuntimeException) {
             null
         }
     }
+
+    private fun strings(v: Any?): List<String> = (v as? List<*>)?.mapNotNull { it as? String }.orEmpty()
 
     private fun text(v: Any?): String? = (v as? String)?.trim()?.takeIf { it.isNotEmpty() }
 

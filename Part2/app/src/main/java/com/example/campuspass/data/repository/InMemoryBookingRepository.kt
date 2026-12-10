@@ -13,13 +13,13 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Bookings kept in memory for the demo, applying [BookingRules] before every booking.
- * TODO: replace with the Firebase-backed repository.
+ * The app now uses [FirestoreBookingRepository]; this one is kept for the unit tests.
  */
 class InMemoryBookingRepository(
     private val events: EventStore,
     seed: List<Booking> = SampleData.bookings,
     private val now: () -> LocalDateTime = { LocalDateTime.now() }
-) : BookingRepository {
+) : BookingStore {
 
     private val state = MutableStateFlow(seed)
     private val nextReference = AtomicInteger(1027)
@@ -27,10 +27,10 @@ class InMemoryBookingRepository(
     override fun bookings(): Flow<List<Booking>> = state
 
     /** Current snapshot, used by check-in. */
-    fun snapshot(): List<Booking> = state.value
+    override fun snapshot(): List<Booking> = state.value
 
     /** Marks the student's active booking for [eventId] as attended after a valid check-in. */
-    fun markAttended(eventId: String) {
+    override fun markAttended(eventId: String) {
         state.update { list ->
             list.map {
                 if (it.eventId == eventId && it.status == BookingStatus.BOOKED) it.copy(status = BookingStatus.ATTENDED, attendedAt = now())

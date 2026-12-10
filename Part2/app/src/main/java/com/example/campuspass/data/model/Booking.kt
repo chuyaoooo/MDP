@@ -38,5 +38,9 @@ data class Booking(
     /** Place in the queue when the student joined the waitlist. */
     val waitlistPosition: Int? = null,
     /** When the student checked in, shown live to the club (story C-06). */
-    val attendedAt: LocalDateTime? = null
+    val attendedAt: LocalDateTime? = null,
+    /** Saved on the phone but not yet accepted by the server, e.g. booked while offline (story S-12). */
+    val syncPending: Boolean = false,
+    /** Set when the server refused a booking made offline, e.g. the event filled up meanwhile (S-12). */
+    val rejectedReason: String? = null
 )
