@@ -69,7 +69,11 @@ class ClubSignInViewModel(
                 .onSuccess { account ->
                     _uiState.update { it.copy(isLoading = false) }
                     if (account.role == Role.CLUB) onSuccess()
-                    else _uiState.update { it.copy(errorMessage = "This account has no club role.") }
+                    else {
+                        // Signed in, but the university record says student: do not let them in here (C-01)
+                        auth.signOut()
+                        _uiState.update { it.copy(errorMessage = "This account has no club role.") }
+                    }
                 }
                 .onFailure { e -> _uiState.update { it.copy(isLoading = false, errorMessage = e.message ?: "Sign-in failed.") } }
         }

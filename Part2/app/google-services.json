@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "675991235897",
+    "project_id": "campusspass-1ba78",
+    "storage_bucket": "campusspass-1ba78.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:675991235897:android:bdab8900cc401e5efecce8",
+        "android_client_info": {
+          "package_name": "com.example.campuspass"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBsxz1owv9m6QlhyN1nO-FquWd8pBjBHsU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

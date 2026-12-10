@@ -1,6 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Reads app/google-services.json so the app connects to the CampusPass Firebase project
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -57,6 +59,11 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     // Draws the rotating attendance QR code on the club's screen
     implementation(libs.zxing.core)
+    // Backend: sign-in (Firebase Auth) and shared data (Cloud Firestore)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.kotlinx.coroutines.play.services)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

@@ -5,13 +5,14 @@ import android.content.Context
 import com.example.campuspass.data.repository.AttendanceRepository
 import com.example.campuspass.data.repository.AuthRepository
 import com.example.campuspass.data.repository.ClubRepository
-import com.example.campuspass.data.repository.InMemoryAuthRepository
+import com.example.campuspass.data.repository.FirebaseAuthRepository
 import com.example.campuspass.data.repository.InMemoryClubRepository
 import com.example.campuspass.data.repository.BookingRepository
 import com.example.campuspass.data.repository.InMemoryAttendanceRepository
 import com.example.campuspass.data.repository.EventRepository
 import com.example.campuspass.data.repository.InMemoryBookingRepository
-import com.example.campuspass.data.repository.InMemoryEventRepository
+import com.example.campuspass.data.repository.FirestoreEventRepository
+import com.example.campuspass.data.repository.SampleData
 import com.example.campuspass.data.repository.InMemoryStudentRepository
 import com.example.campuspass.data.repository.LeaderboardRepository
 import com.example.campuspass.data.repository.SampleLeaderboardRepository
@@ -32,16 +33,20 @@ object AppContainer {
         appContext = context.applicationContext
     }
 
-    private val inMemoryEvents by lazy { InMemoryEventRepository() }
+    /** Events are shared through Firestore. Bookings and check-ins still live on the phone for now. */
+    private val firestoreEvents by lazy { FirestoreEventRepository() }
 
-    private val inMemoryBookings by lazy { InMemoryBookingRepository(inMemoryEvents) }
+    private val inMemoryBookings by lazy { InMemoryBookingRepository(firestoreEvents) }
 
-    val authRepository: AuthRepository by lazy { InMemoryAuthRepository() }
+    /** Firebase Auth, with the role read from the users collection (InMemoryAuthRepository is kept for tests). */
+    val authRepository: AuthRepository by lazy {
+        FirebaseAuthRepository(onAdminSignIn = { firestoreEvents.loadDemoData(SampleData.allEvents) })
+    }
     val clubRepository: ClubRepository by lazy { InMemoryClubRepository() }
-    val eventRepository: EventRepository get() = inMemoryEvents
+    val eventRepository: EventRepository get() = firestoreEvents
     val bookingRepository: BookingRepository get() = inMemoryBookings
     val reminderSettingsRepository: ReminderSettingsRepository by lazy { SharedPrefsReminderSettingsRepository(appContext) }
     val leaderboardRepository: LeaderboardRepository by lazy { SampleLeaderboardRepository(appContext) }
     val studentRepository: StudentRepository by lazy { InMemoryStudentRepository() }
-    val attendanceRepository: AttendanceRepository by lazy { InMemoryAttendanceRepository(inMemoryEvents, inMemoryBookings) }
+    val attendanceRepository: AttendanceRepository by lazy { InMemoryAttendanceRepository(firestoreEvents, inMemoryBookings) }
 }

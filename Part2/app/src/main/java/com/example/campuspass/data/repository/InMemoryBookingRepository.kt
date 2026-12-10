@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * TODO: replace with the Firebase-backed repository.
  */
 class InMemoryBookingRepository(
-    private val events: InMemoryEventRepository,
+    private val events: EventStore,
     seed: List<Booking> = SampleData.bookings,
     private val now: () -> LocalDateTime = { LocalDateTime.now() }
 ) : BookingRepository {

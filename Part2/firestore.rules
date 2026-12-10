@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// CampusPass security rules. Paste into Firebase console > Firestore Database > Rules, then Publish.
+// The app is never trusted: every role check below runs on Google's servers.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    // The signed-in user's university record (users/{uid}), written only by the s-CPD office
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && me().role == 'admin'; }
+    function isClubOf(clubId) { return signedIn() && me().role == 'club' && me().clubId == clubId; }
+    function changedFields() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // A-03: roles come from university records. Users read their own record but can never write one.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /events/{eventId} {
+      // Students see approved events only; clubs also see their own drafts and requests (C-01, C-03)
+      allow read: if signedIn()
+        && (resource.data.status == 'APPROVED' || isClubOf(resource.data.clubId) || isAdmin());
+
+      // C-02: a club creates a draft or a pending request for its own club, never an approved event
+      allow create: if isAdmin()
+        || (isClubOf(request.resource.data.clubId)
+            && request.resource.data.status in ['DRAFT', 'PENDING']
+            && request.resource.data.approvedAt == null
+            && request.resource.data.bookedCount == 0);
+
+      allow update: if isAdmin()
+        // A-01: only the office approves or rejects (done in the console, which is the admin)
+        // C-02: a club finishes or submits its own draft
+        || (isClubOf(resource.data.clubId)
+            && resource.data.status == 'DRAFT'
+            && request.resource.data.status in ['DRAFT', 'PENDING']
+            && request.resource.data.clubId == resource.data.clubId
+            && request.resource.data.approvedAt == null)
+        // C-04 and C-05: approved events are locked; the club may only open or close attendance
+        || (isClubOf(resource.data.clubId)
+            && resource.data.status == 'APPROVED'
+            && changedFields().hasOnly(['attendance']))
+        // Booking a place or joining the waitlist changes only the counts
+        || (signedIn()
+            && resource.data.status == 'APPROVED'
+            && changedFields().hasOnly(['bookedCount', 'waitlistCount']));
+
+      allow delete: if isAdmin();
+    }
+
+    // Everything else stays closed until that part of the backend is added.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

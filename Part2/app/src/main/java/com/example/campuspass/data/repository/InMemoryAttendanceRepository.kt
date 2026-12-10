@@ -14,7 +14,7 @@ import java.time.LocalDateTime
  * TODO: the Firebase version also saves the check-in for syncing when offline (R4).
  */
 class InMemoryAttendanceRepository(
-    private val events: InMemoryEventRepository,
+    private val events: EventStore,
     private val bookings: InMemoryBookingRepository,
     /** Check-ins by other students, so the club screens have a realistic roster in the demo. */
     private val others: Map<String, List<Attendee>> = SampleData.otherCheckIns,

@@ -21,7 +21,7 @@ data class LoginUiState(
 
 /**
  * Holds the login form state and validation, so the screen itself only draws.
- * The real sign-in call (Firebase Auth) will be plugged into [onLoginClick] by the backend work.
+ * [onLoginClick] signs in with Firebase Auth; the role comes from the backend, not this screen.
  */
 class LoginViewModel(
     private val auth: AuthRepository = AppContainer.authRepository
