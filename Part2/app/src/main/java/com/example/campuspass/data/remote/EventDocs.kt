@@ -11,6 +11,9 @@ import java.time.LocalDateTime
  * unit tested. Times are local date-times written as text ("2026-12-10T14:00"), so every phone shows
  * the same clock time whatever its time zone.
  *
+ * The check-in secret is not stored here, because students can read events: it lives in
+ * `eventKeys`, which only the event's club can read (see [EventKeys]).
+ *
  * Reading is forgiving, because the s-CPD office edits these documents by hand in the console
  * (for example typing status "approved" or a number as text).
  */
@@ -36,7 +39,6 @@ object EventDocs {
         "organiser" to e.organiser,
         "description" to e.description,
         "eligibleCourses" to e.eligibleCourses,
-        "checkInSecret" to e.checkInSecret,
         WAITLIST_COUNT to e.waitlistCount,
         CLUB_ID to e.clubId,
         STATUS to e.status.name,

@@ -35,6 +35,9 @@ class FirebaseAuthRepository(
 
     override fun currentAccount(): Flow<Account?> = account
 
+    /** The signed-in account right now, or null. */
+    fun current(): Account? = account.value
+
     override suspend fun signIn(email: String, password: String): Result<Account> = try {
         val user = auth.signInWithEmailAndPassword(email.trim(), password).await().user
             ?: throw IllegalStateException(UserRecords.GENERIC_ERROR)
@@ -94,7 +97,11 @@ object UserRecords {
     fun toAccount(email: String, data: Map<String, Any?>?): Account? {
         if (data == null) return null
         return when ((data["role"] as? String)?.trim()?.lowercase()) {
-            "student" -> Account(email, Role.STUDENT)
+            "student" -> Account(
+                email, Role.STUDENT,
+                name = (data["name"] as? String)?.trim().orEmpty(),
+                studentId = (data["studentId"] as? String)?.trim().orEmpty()
+            )
             "club" -> (data["clubId"] as? String)?.trim()?.takeIf { it.isNotEmpty() }?.let { Account(email, Role.CLUB, it) }
             else -> null
         }

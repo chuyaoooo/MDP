@@ -4,7 +4,10 @@ import com.example.campuspass.data.model.AttendanceState
 import com.example.campuspass.data.model.Event
 import com.example.campuspass.data.model.EventDraft
 import com.example.campuspass.data.model.EventStatus
+import com.example.campuspass.data.model.CheckInCodes
 import com.example.campuspass.data.remote.EventDocs
+import com.example.campuspass.data.remote.EventKeys
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -14,6 +17,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -41,6 +45,7 @@ class FirestoreEventRepository(
 ) : EventRepository, EventStore {
 
     private val events get() = db.collection(EventDocs.COLLECTION)
+    private val keys get() = db.collection(EventKeys.COLLECTION)
 
     /** Every event this phone has received, for the booking and check-in code. */
     private val cache = MutableStateFlow<Map<String, Event>>(emptyMap())
@@ -60,16 +65,30 @@ class FirestoreEventRepository(
             .map { list -> list.sortedByDescending { it.start } }
 
     override fun event(id: String): Flow<Event?> = signedInUser.flatMapLatest { uid ->
-        if (uid == null) flowOf(null) else callbackFlow {
-            val registration = events.document(id).addSnapshotListener { snap, error ->
-                // Not in the phone's cache yet: wait for the server rather than saying it does not exist
-                if (error == null && snap != null && !snap.exists() && snap.metadata.isFromCache) return@addSnapshotListener
-                val event = if (error == null && snap != null) EventDocs.fromMap(snap.id, snap.data) else null
-                event?.let { remember(listOf(it)) }
-                trySend(event)
-            }
-            awaitClose { registration.remove() }
+        if (uid == null) flowOf(null)
+        else combine(eventDocument(id), secretOf(id)) { event, secret ->
+            // Only the event's club can read the secret it needs to show the QR code
+            event?.let { if (secret != null) it.copy(checkInSecret = secret) else it }
+                ?.also { remember(listOf(it)) }
         }
+    }
+
+    private fun eventDocument(id: String): Flow<Event?> = callbackFlow {
+        val registration = events.document(id).addSnapshotListener { snap, error ->
+            // Not in the phone's cache yet: wait for the server rather than saying it does not exist
+            if (error == null && snap != null && !snap.exists() && snap.metadata.isFromCache) return@addSnapshotListener
+            trySend(if (error == null && snap != null) EventDocs.fromMap(snap.id, snap.data) else null)
+        }
+        awaitClose { registration.remove() }
+    }
+
+    /** The event's check-in secret, or null for anyone who is not allowed to read it (students). */
+    private fun secretOf(id: String): Flow<String?> = callbackFlow {
+        trySend(null)
+        val registration = keys.document(id).addSnapshotListener { snap, error ->
+            trySend(if (error == null) snap?.getString(EventKeys.SECRET) else null)
+        }
+        awaitClose { registration.remove() }
     }
 
     override suspend fun saveRequest(
@@ -104,14 +123,39 @@ class FirestoreEventRepository(
             submittedAt = if (submit) LocalDateTime.now().withNano(0) else null,
             submittedBy = if (submit) submittedBy.ifBlank { null } else null
         )
-        events.document(event.id).set(EventDocs.toMap(event))
+        // The event and its private check-in secret are saved together
+        db.batch()
+            .set(events.document(event.id), EventDocs.toMap(event))
+            .set(keys.document(event.id), mapOf(EventKeys.CLUB_ID to clubId, EventKeys.SECRET to event.checkInSecret), SetOptions.merge())
+            .commit()
         remember(listOf(event))
         return event
     }
 
+    /**
+     * Opening attendance writes every check-in code for the rest of the event to `eventKeys`, so the
+     * server can verify check-ins (C-05, S-05, S-06). Closing keeps only the codes already shown.
+     */
     override suspend fun setAttendance(eventId: String, state: AttendanceState) {
-        events.document(eventId).update(EventDocs.ATTENDANCE, state.name)
+        val event = cache.value[eventId] ?: return
+        val stored = runCatching { keys.document(eventId).get().await() }.getOrNull()
+        val secret = stored?.getString(EventKeys.SECRET) ?: event.checkInSecret.ifBlank { UUID.randomUUID().toString() }
+        @Suppress("UNCHECKED_CAST")
+        val existing = (stored?.get(EventKeys.CODES) as? Map<String, String>).orEmpty()
+        val nowSlot = CheckInCodes.slotAt(LocalDateTime.now())
+        val codes = when (state) {
+            AttendanceState.OPEN -> existing + EventKeys.codes(secret, eventId, nowSlot - 1, lastSlot(event))
+            AttendanceState.CLOSED -> EventKeys.afterClosing(existing, nowSlot)
+            AttendanceState.NOT_STARTED -> existing
+        }
+        db.batch()
+            .update(events.document(eventId), EventDocs.ATTENDANCE, state.name)
+            .set(keys.document(eventId), EventKeys.toMap(event.clubId, secret, codes))
+            .commit()
     }
+
+    /** Codes run until 15 minutes after the end, matching how long students can still check in. */
+    private fun lastSlot(event: Event): Long = CheckInCodes.slotAt(event.end.plusMinutes(15))
 
     override fun snapshot(): List<Event> = cache.value.values.toList()
 
@@ -128,8 +172,16 @@ class FirestoreEventRepository(
      * now. Only the s-CPD office account is allowed to do this by the security rules.
      */
     suspend fun loadDemoData(sample: List<Event>) {
+        val nowSlot = CheckInCodes.slotAt(LocalDateTime.now())
         val batch = db.batch()
-        sample.forEach { batch.set(events.document(it.id), EventDocs.toMap(it)) }
+        sample.forEach { event ->
+            batch.set(events.document(event.id), EventDocs.toMap(event))
+            // Events that start with attendance open (Study Skills Clinic) get their codes straight away
+            val codes = if (event.attendance == AttendanceState.OPEN) {
+                EventKeys.codes(event.checkInSecret, event.id, nowSlot - 1, lastSlot(event))
+            } else emptyMap()
+            batch.set(keys.document(event.id), EventKeys.toMap(event.clubId, event.checkInSecret, codes))
+        }
         batch.commit().await()
     }
 

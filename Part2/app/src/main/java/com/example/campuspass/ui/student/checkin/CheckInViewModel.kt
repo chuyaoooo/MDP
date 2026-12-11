@@ -132,6 +132,12 @@ class CheckInViewModel(
             is CheckInResult.Success -> CheckInMessage(
                 "You're checked in", "${result.eventTitle} · +${EventFormat.points(result.points)}", true
             )
+            is CheckInResult.SavedOffline -> CheckInMessage(
+                "Saved offline",
+                "${result.eventTitle}: no connection, so your check-in is saved on this phone. " +
+                    "Your ${EventFormat.points(result.points)} show as Pending until it syncs and is verified.",
+                true
+            )
             CheckInResult.NotBooked -> CheckInMessage("Not booked", "Book this event first to earn s-CPD points.", false)
             CheckInResult.AlreadyCheckedIn -> CheckInMessage("Already checked in", "Your attendance for this event is already recorded.", false)
             is CheckInResult.TooEarly -> CheckInMessage(

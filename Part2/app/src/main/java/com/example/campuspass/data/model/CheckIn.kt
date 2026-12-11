@@ -50,6 +50,8 @@ data class ScannedCode(val eventId: String, val slot: Long, val code: String)
 /** Outcome of a check-in attempt. */
 sealed interface CheckInResult {
     data class Success(val eventTitle: String, val points: Int) : CheckInResult
+    /** No connection: saved on the phone, verified by the server once it syncs (story S-07). */
+    data class SavedOffline(val eventTitle: String, val points: Int) : CheckInResult
     data object NotBooked : CheckInResult
     data object AlreadyCheckedIn : CheckInResult
     data class TooEarly(val opensAt: LocalDateTime) : CheckInResult
@@ -80,6 +82,35 @@ object AttendanceRules {
     /** Clubs can start attendance from 15 minutes before the start until the event ends. */
     fun canStartAttendance(event: Event, now: LocalDateTime): Boolean =
         event.status == EventStatus.APPROVED && !now.isBefore(opensAt(event)) && !now.isAfter(event.end)
+
+    /**
+     * The checks the phone can make before sending a check-in to the server. The code itself is
+     * verified by the server (firestore.rules), because the phone does not have the event's secret.
+     * [scannedSlot] is the slot in a scanned QR code, or null for a typed code. Returns the reason
+     * the check-in cannot succeed, or null when it should be sent.
+     */
+    fun precheck(
+        event: Event,
+        booking: Booking?,
+        scannedSlot: Long?,
+        now: LocalDateTime,
+        zone: ZoneId = ZoneId.systemDefault()
+    ): CheckInResult? {
+        if (booking == null || booking.status == BookingStatus.CANCELLED) return CheckInResult.NotBooked
+        if (booking.status == BookingStatus.ATTENDED) return CheckInResult.AlreadyCheckedIn
+        if (booking.status != BookingStatus.BOOKED) return CheckInResult.NotBooked
+        if (now.isBefore(opensAt(event))) return CheckInResult.TooEarly(opensAt(event))
+        if (now.isAfter(event.end)) return CheckInResult.Ended
+        if (event.attendance != AttendanceState.OPEN) return CheckInResult.NotOpen
+        if (scannedSlot != null) {
+            val epochSecond = now.atZone(zone).toEpochSecond()
+            val currentSlot = epochSecond / CheckInCodes.SLOT_SECONDS
+            val acceptPrevious = epochSecond % CheckInCodes.SLOT_SECONDS < SCAN_GRACE_SECONDS
+            val oldestAccepted = if (acceptPrevious) currentSlot - 1 else currentSlot
+            if (scannedSlot > currentSlot || scannedSlot < oldestAccepted) return CheckInResult.Expired
+        }
+        return null
+    }
 
     fun validate(
         event: Event,

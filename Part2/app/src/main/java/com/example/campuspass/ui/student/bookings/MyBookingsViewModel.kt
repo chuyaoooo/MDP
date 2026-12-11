@@ -75,7 +75,9 @@ class MyBookingsViewModel(
                 .sortedBy { (_, e) -> e.start }
                 .map { (b, e) ->
                     val status = when {
-                        b.rejectedReason != null -> "Not confirmed: ${b.rejectedReason}"
+                        b.rejectedReason != null && b.status == BookingStatus.CANCELLED -> "Not confirmed: ${b.rejectedReason}"
+                        // Booked, but a check-in saved offline was refused when it synced (S-07)
+                        b.rejectedReason != null -> "Booked · ${b.rejectedReason}"
                         b.status == BookingStatus.WAITLISTED -> "Waitlisted" + (b.waitlistPosition?.let { " (position $it)" } ?: "")
                         b.status == BookingStatus.OFFERED -> "Place offered, open to accept"
                         else -> "Booked"

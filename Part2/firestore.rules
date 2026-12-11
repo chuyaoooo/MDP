@@ -68,6 +68,22 @@ service cloud.firestore {
       function uid() { return request.auth.uid; }
       function from() { return resource == null ? 'NONE' : resource.data.status; }
       function to() { return request.resource.data.status; }
+      function slotNow() { return math.floor(request.time.toMillis() / 10000); }
+
+      // S-05, S-06, S-08: the code must be the club's code for its 10-second slot (or the slot before,
+      // for typed codes). Codes exist only while attendance was open, so a made-up, guessed or
+      // future code is refused. Codes from before closing still verify a check-in saved offline (S-07).
+      function validCheckIn() {
+        let d = request.resource.data;
+        let codes = get(/databases/$(database)/documents/eventKeys/$(d.eventId)).data.get('codes', {});
+        return d.checkInSlot is int
+          && d.checkInCode is string && d.checkInCode.size() == 6
+          && d.checkInSlot <= slotNow() + 1
+          && (codes.get(string(d.checkInSlot), '') == d.checkInCode
+              || codes.get(string(d.checkInSlot - 1), '') == d.checkInCode)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['status', 'attendedAt', 'pointsStatus', 'checkInSlot', 'checkInCode']);
+      }
 
       // Students read their own bookings; a club reads bookings for its own events (roster, C-06)
       allow read: if signedIn()
@@ -80,6 +96,9 @@ service cloud.firestore {
         && request.resource.data.uid == uid()
         && (resource == null || resource.data.eventId == request.resource.data.eventId)
         && before().status == 'APPROVED'
+        // Students can never give themselves points back or change a reason set by the office (S-10)
+        && request.resource.data.get('pointsStatus', 'CREDITED') == 'CREDITED'
+        && request.resource.data.get('invalidReason', null) == null
         && (
           // S-03: book a free place; the event's place count rises by one in the same batch
           (from() in ['NONE', 'CANCELLED'] && to() == 'BOOKED'
@@ -100,11 +119,20 @@ service cloud.firestore {
             && (after().bookedCount == before().bookedCount - 1
                 || (queue(before()).size() > 0 && queue(before())[0] in offered(after())
                     && after().bookedCount == before().bookedCount)))
-          // Check-in (made stricter in the next step): only while the club has attendance open
-          || (from() == 'BOOKED' && to() == 'ATTENDED' && before().attendance == 'OPEN')
+          // Check-in: verified against the club's codes, and only once per booking (S-08)
+          || (from() == 'BOOKED' && to() == 'ATTENDED' && validCheckIn())
         ));
 
       allow delete: if isAdmin();
+    }
+
+    // The private part of an event: its check-in secret and codes. Students can never read it.
+    match /eventKeys/{eventId} {
+      allow read: if isAdmin() || (signedIn() && isClubOf(resource.data.clubId));
+      allow write: if isAdmin()
+        || (isClubOf(request.resource.data.clubId)
+            && (resource == null || resource.data.clubId == request.resource.data.clubId)
+            && getAfter(/databases/$(database)/documents/events/$(eventId)).data.clubId == request.resource.data.clubId);
     }
 
     // Everything else stays closed until that part of the backend is added.

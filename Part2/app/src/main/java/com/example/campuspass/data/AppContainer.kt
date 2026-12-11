@@ -8,7 +8,7 @@ import com.example.campuspass.data.repository.ClubRepository
 import com.example.campuspass.data.repository.FirebaseAuthRepository
 import com.example.campuspass.data.repository.InMemoryClubRepository
 import com.example.campuspass.data.repository.BookingRepository
-import com.example.campuspass.data.repository.InMemoryAttendanceRepository
+import com.example.campuspass.data.repository.FirestoreAttendanceRepository
 import com.example.campuspass.data.repository.EventRepository
 import com.example.campuspass.data.repository.FirestoreBookingRepository
 import com.example.campuspass.data.repository.FirestoreEventRepository
@@ -33,10 +33,12 @@ object AppContainer {
         appContext = context.applicationContext
     }
 
-    /** Events and bookings are shared through Firestore. Check-in validation moves to the server next. */
+    /** Events, bookings and check-ins are shared through Firestore; the server checks every change. */
     private val firestoreEvents by lazy { FirestoreEventRepository() }
 
-    private val firestoreBookings by lazy { FirestoreBookingRepository(firestoreEvents, firestoreEvents) }
+    private val firestoreBookings by lazy {
+        FirestoreBookingRepository(firestoreEvents, firestoreEvents, student = { (authRepository as? FirebaseAuthRepository)?.current() })
+    }
 
     /** Firebase Auth, with the role read from the users collection (InMemoryAuthRepository is kept for tests). */
     val authRepository: AuthRepository by lazy {
@@ -52,5 +54,5 @@ object AppContainer {
     val reminderSettingsRepository: ReminderSettingsRepository by lazy { SharedPrefsReminderSettingsRepository(appContext) }
     val leaderboardRepository: LeaderboardRepository by lazy { SampleLeaderboardRepository(appContext) }
     val studentRepository: StudentRepository by lazy { InMemoryStudentRepository() }
-    val attendanceRepository: AttendanceRepository by lazy { InMemoryAttendanceRepository(firestoreEvents, firestoreBookings) }
+    val attendanceRepository: AttendanceRepository by lazy { FirestoreAttendanceRepository(firestoreEvents, firestoreBookings) }
 }

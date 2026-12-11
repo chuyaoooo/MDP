@@ -24,8 +24,10 @@ class EventDocsTest {
     )
 
     @Test
-    fun eventSurvivesARoundTripThroughFirestore() {
-        assertEquals(event, EventDocs.fromMap("walk", EventDocs.toMap(event)))
+    fun eventSurvivesARoundTripThroughFirestore_withoutItsSecret() {
+        // Students can read events, so the check-in secret is kept in eventKeys instead
+        assertEquals(false, EventDocs.toMap(event).containsKey("checkInSecret"))
+        assertEquals(event.copy(checkInSecret = ""), EventDocs.fromMap("walk", EventDocs.toMap(event)))
     }
 
     @Test

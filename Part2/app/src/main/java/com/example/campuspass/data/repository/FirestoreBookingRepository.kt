@@ -1,5 +1,6 @@
 package com.example.campuspass.data.repository
 
+import com.example.campuspass.data.model.Account
 import com.example.campuspass.data.model.Booking
 import com.example.campuspass.data.model.BookingResult
 import com.example.campuspass.data.model.BookingRules
@@ -10,6 +11,7 @@ import com.example.campuspass.data.model.PointsStatus
 import com.example.campuspass.data.remote.BookingDocs
 import com.example.campuspass.data.remote.EventDocs
 import com.example.campuspass.data.remote.signedInUser
+import com.google.android.gms.tasks.Task
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -45,6 +47,8 @@ class FirestoreBookingRepository(
     private val eventRepository: EventRepository,
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
+    /** The signed-in student's university record, for the name and ID the club sees. */
+    private val student: () -> Account? = { null },
     private val now: () -> LocalDateTime = { LocalDateTime.now() }
 ) : BookingStore {
 
@@ -58,10 +62,16 @@ class FirestoreBookingRepository(
     /** Offline bookings the server refused, kept on this phone so the student can see why. */
     private val rejected = MutableStateFlow<List<Booking>>(emptyList())
 
+    /** Check-ins the server refused (wrong or forged code), by event id, with the reason (S-07, S-08). */
+    private val rejectedCheckIns = MutableStateFlow<Map<String, String>>(emptyMap())
+
     override fun bookings(): Flow<List<Booking>> = auth.signedInUser().flatMapLatest { uid ->
         if (uid == null) flowOf(emptyList())
-        else combine(stored(uid), eventRepository.approvedEvents(), rejected) { mine, allEvents, refused ->
-            BookingDocs.withRejected(BookingDocs.withQueueInfo(mine, allEvents, uid), refused)
+        else combine(stored(uid), eventRepository.approvedEvents(), rejected, rejectedCheckIns) { mine, allEvents, refused, refusedCheckIns ->
+            BookingDocs.withRejected(BookingDocs.withQueueInfo(mine, allEvents, uid), refused).map { b ->
+                val reason = refusedCheckIns[b.eventId]
+                if (reason != null && b.status == BookingStatus.BOOKED) b.copy(rejectedReason = reason) else b
+            }
         }
     }.onEach { cache.value = it }
 
@@ -89,7 +99,7 @@ class FirestoreBookingRepository(
 
         val booking = Booking(BookingDocs.reference(uid, eventId), eventId, now().withNano(0))
         commit(booking, "The event filled up before your booking reached the server.") {
-            set(bookingDoc(uid, eventId), BookingDocs.toMap(booking, uid))
+            set(bookingDoc(uid, eventId), studentMap(booking, uid))
             update(eventDoc(eventId), EventDocs.BOOKED_COUNT, FieldValue.increment(1))
         }
         return BookingResult.Success(booking.copy(syncPending = true))
@@ -110,7 +120,7 @@ class FirestoreBookingRepository(
             waitlistPosition = target.waitlistCount + 1
         )
         commit(booking, "A place came free before your waitlist request reached the server. Try booking instead.") {
-            set(bookingDoc(uid, eventId), BookingDocs.toMap(booking, uid))
+            set(bookingDoc(uid, eventId), studentMap(booking, uid))
             update(
                 eventDoc(eventId), mapOf(
                     EventDocs.WAITLIST to FieldValue.arrayUnion(uid),
@@ -172,6 +182,34 @@ class FirestoreBookingRepository(
         return CancelResult.Cancelled
     }
 
+    /** The student's booking for [eventId] that is booked or attended, ignoring cancelled ones. */
+    fun bookingFor(eventId: String): Booking? =
+        cache.value.lastOrNull { it.eventId == eventId && it.status != BookingStatus.CANCELLED }
+
+    /**
+     * Records a check-in with the code the student scanned or typed. The server accepts it only if
+     * the code matches the club's code for that 10-second slot (firestore.rules), and only once.
+     * Offline, the record waits on the phone and is verified when it syncs (story S-07).
+     */
+    fun recordCheckIn(eventId: String, slot: Long, code: String): Task<Void>? {
+        val uid = auth.currentUser?.uid ?: return null
+        rejectedCheckIns.update { it - eventId }
+        val task = bookingDoc(uid, eventId).update(
+            mapOf(
+                BookingDocs.STATUS to BookingStatus.ATTENDED.name,
+                BookingDocs.ATTENDED_AT to now().withNano(0).toString(),
+                BookingDocs.POINTS_STATUS to PointsStatus.CREDITED.name,
+                BookingDocs.CHECK_IN_SLOT to slot,
+                BookingDocs.CHECK_IN_CODE to code.uppercase()
+            )
+        )
+        task.addOnFailureListener {
+            rejectedCheckIns.update { it + (eventId to CHECK_IN_REJECTED) }
+        }
+        return task
+    }
+
+    /** Not used with Firestore: a check-in must carry its code ([recordCheckIn]) or the server refuses it. */
     override fun markAttended(eventId: String) {
         val uid = auth.currentUser?.uid ?: return
         bookingDoc(uid, eventId).update(
@@ -192,7 +230,9 @@ class FirestoreBookingRepository(
         if (students.isEmpty) return 0
         val batch = db.batch()
         students.documents.forEach { student ->
-            sample.forEach { b -> batch.set(bookingDoc(student.id, b.eventId), BookingDocs.toMap(b, student.id)) }
+            val name = student.getString("name") ?: SampleData.student.name
+            val studentId = student.getString("studentId") ?: SampleData.student.studentId
+            sample.forEach { b -> batch.set(bookingDoc(student.id, b.eventId), BookingDocs.toMap(b, student.id, name, studentId)) }
         }
         batch.commit().await()
         return students.size()
@@ -237,7 +277,16 @@ class FirestoreBookingRepository(
         }
     }
 
-    private companion object {
-        val QUEUED = setOf(BookingStatus.WAITLISTED, BookingStatus.OFFERED)
+    private fun studentMap(booking: Booking, uid: String): Map<String, Any?> {
+        val account = student()
+        val name = account?.name?.ifBlank { null } ?: BookingDocs.nameFromEmail(account?.email ?: auth.currentUser?.email.orEmpty())
+        // Without a student ID on the record, a short form of the account id still tells students apart
+        val studentId = account?.studentId?.ifBlank { null } ?: uid.take(6).uppercase()
+        return BookingDocs.toMap(booking, uid, name, studentId)
+    }
+
+    companion object {
+        private val QUEUED = setOf(BookingStatus.WAITLISTED, BookingStatus.OFFERED)
+        const val CHECK_IN_REJECTED = "Check-in rejected: the code could not be verified, so no points were added."
     }
 }
