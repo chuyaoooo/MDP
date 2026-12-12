@@ -1,6 +1,8 @@
 package com.example.campuspass.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -296,13 +298,18 @@ fun CampusBottomBar(
                         .clickable(role = Role.Tab) { onSelect(item) },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
+                    // Six tabs share the screen width, so a long label ("Leaderboard") or a large
+                    // system font size shrinks the text to fit its tab instead of cutting it off
+                    BasicText(
                         text = item.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = labelSize,
-                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                        color = if (selected) White else TextPrimary,
-                        maxLines = 1
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (selected) White else TextPrimary
+                        ),
+                        maxLines = 1,
+                        softWrap = false,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = labelSize, stepSize = 0.5.sp),
+                        modifier = Modifier.padding(horizontal = 2.dp)
                     )
                 }
             }
