@@ -258,12 +258,14 @@ fun ClubShell(onLoggedOut: () -> Unit) {
     }
 }
 
-/** Switches to a bottom bar tab, keeping one copy of each tab and remembering its scroll position. */
+/** Switches to a bottom bar tab, keeping one copy of each tab. */
 private fun NavHostController.openTab(route: String) {
+    // Tapping a tab always shows that tab's main screen. Restoring each tab's history was confusing:
+    // after opening an event from one tab, tapping Home or Events brought back that event screen
+    // instead of the list. The back stack is cleared down to the first tab, so Back returns there.
     navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpTo(graph.findStartDestination().id)
         launchSingleTop = true
-        restoreState = true
     }
 }
 
