@@ -47,7 +47,7 @@ Roles are not chosen in the app. They come from each account's record in the Fir
 5. **Reminder settings** (from Profile or Bookings): one day before, one hour before and when check-in opens, each with its own switch.
 
 ### Club officer
-1. Tap **Club officer? Sign in here** and sign in as `club.skills`.
+1. Tap **Club officer? Sign in here** (scroll down on the login menu to see it) and sign in as `club.skills`.
 2. **Create event**: fill in the form and tap **Submit for approval** (or **Save draft**). The request shows as **Pending approval**.
 3. Open an approved event. Its details are locked. Tap **View roster & attendance** for the live attendance screen: **Start attendance** shows a QR code and a 6-character code that change every 10 seconds. Tap the QR code to show it full screen.
 4. The **Attendance** tab shows each check-in's sync status. The **Access** tab shows what officers may and may not do, and the event's audit log.
