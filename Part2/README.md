@@ -104,13 +104,20 @@ notifications/ Event reminders (WorkManager) and points-removed / waitlist-offer
 
 ## 6. Tests
 
-Right-click `app/src/test` > **Run 'Tests in ...'**. There are **133 unit tests** across 27 classes, covering:
+**Unit tests:** right-click `app/src/test` > **Run 'Tests in ...'**. There are **133 unit tests** across 27 classes, covering:
 
 - Booking rules: clashes, capacity, the 2-day cancel rule, waitlist and offers
 - Check-in: code generation, expiry and the grace period, wrong event, attendance closed, double check-in, an end-to-end check that the code on the club's screen checks a student in, and the codes uploaded for server checking
 - Firestore mapping: events, bookings, user roles and the office account, offline pending points, refused offline bookings
 - Points totals and history, leaderboard ranking and opt-out, reminder planning, points-removed and waitlist-offer alerts
 - Screen logic for every club screen, the login and club sign-in validation, marketplace filters and My Bookings
+
+**UI and integration tests:** start an emulator, then right-click `app/src/androidTest` > **Run 'Tests in ...'**. These drive the real screens and ViewModels on the device, with the in-memory repositories (which apply the same rules as the server) so they do not depend on the network:
+
+- `LoginFlowTest`: a non-university email and an empty form show errors; a student account signs in to the student app
+- `BookingFlowTest`: booking a free place opens the confirmation; a clashing event is blocked and the clash dialog names the event already booked; a full event offers the waitlist and shows the position
+- `CheckInFlowTest`: typing the code shown on the club's screen checks the student in; a made-up code is rejected and nothing is recorded
+- `BottomBarTest`: all six student tabs are shown in full and tapping one selects it
 
 ## 7. User story coverage
 
