@@ -192,7 +192,7 @@ fun ClubShell(onLoggedOut: () -> Unit) {
                 CampusBottomBar(
                     items = clubTabs,
                     selectedRoute = Routes.clubTabFor(currentRoute),
-                    onSelect = { tab -> navController.openTab(tab.route) },
+                    onSelect = { tab -> navController.openTab(tab.route, Routes.clubTabFor(currentRoute)) },
                     labelSize = 12.sp
                 )
             }
@@ -258,14 +258,25 @@ fun ClubShell(onLoggedOut: () -> Unit) {
     }
 }
 
-/** Switches to a bottom bar tab, keeping one copy of each tab. */
-private fun NavHostController.openTab(route: String) {
-    // Tapping a tab always shows that tab's main screen. Restoring each tab's history was confusing:
-    // after opening an event from one tab, tapping Home or Events brought back that event screen
-    // instead of the list. The back stack is cleared down to the first tab, so Back returns there.
-    navigate(route) {
-        popUpTo(graph.findStartDestination().id)
-        launchSingleTop = true
+/**
+ * Switches to a bottom bar tab, keeping one copy of each tab and remembering its scroll position.
+ *
+ * Two exceptions, so the user can never get stuck on a screen opened from a tab:
+ *  - The first tab (Home for students, Events for clubs) always shows its main list. Screens opened
+ *    from it, such as Live attendance (which highlights the Attendance tab, as in the Figma), sit in
+ *    its history, so restoring that history would reopen them instead of the list.
+ *  - Tapping the tab that is already selected goes back to that tab's main screen.
+ */
+private fun NavHostController.openTab(route: String, currentTab: String? = null) {
+    val start = graph.findStartDestination()
+    when {
+        route == start.route -> popBackStack(start.id, inclusive = false)
+        route == currentTab && popBackStack(route, inclusive = false) -> Unit
+        else -> navigate(route) {
+            popUpTo(start.id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
     }
 }
 
@@ -290,7 +301,7 @@ fun StudentShell(onLogout: () -> Unit, openEventId: String? = null) {
             CampusBottomBar(
                 items = studentTabs,
                 selectedRoute = Routes.tabFor(currentRoute),
-                onSelect = { tab -> navController.openTab(tab.route) }
+                onSelect = { tab -> navController.openTab(tab.route, Routes.tabFor(currentRoute)) }
             )
         }
     ) { innerPadding ->
