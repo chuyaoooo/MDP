@@ -6,6 +6,8 @@ CampusPass is an Android app that we designed for the University's s-CPD scheme.
 - **Club officers** create events and request points, follow the approval workflow, run attendance with a rotating QR code and watch check-ins arrive live.
 - **The s-CPD office (admin)** approves or rejects requests and invalidates attendance records. As planned in Part 1, the office works in the backend (the Firebase console), not in the app.
 
+The project report is in [`REPORT.md`](REPORT.md).
+
 Written in Kotlin with Jetpack Compose. The backend is Firebase Authentication and Cloud Firestore, protected by server-side security rules (`firestore.rules`).
 
 ---
