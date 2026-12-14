@@ -21,7 +21,9 @@ COMP3040 Mobile Device Programming · Group E
 | | [Offline sync](docs/part1/07-offline-sync.md) | R4 |
 | 4. User interface | [Student UI](docs/part1/Student%20UI), [Club UI](docs/part1/Club%20UI/) | all |
 
-## Part 2 (added later)
-Build and run · Report · Testing · Demo
+## Part 2
+[README](Part2/README.md)
+
+[Project report](Part2/REPORT.md)
 
 ## Credits and references
