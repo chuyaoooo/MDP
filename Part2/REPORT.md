@@ -1,6 +1,5 @@
 # CampusPass: s-CPD App Report (COMP3040 Part 2)
 
-**Group:** [group number and members]
 **Repository:** this repository, app in `Part2/` (see `Part2/README.md` for build steps and demo accounts)
 
 ---
